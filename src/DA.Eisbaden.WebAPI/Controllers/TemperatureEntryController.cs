@@ -10,7 +10,7 @@ namespace DA.Eisbaden.WebAPI.Controllers
 	/// </ChangeLog>
 	[Route("api/WaterBody/{waterBodyID}/temperatures")]
 	[ApiController]
-	public class TemperatureEntryController(DataContext ctx) : ControllerBase
+	public class TemperatureEntryController(DataContext ctx, ILogger<TemperatureEntryController> logger) : ControllerBase
 	{
 		[HttpGet]
 		public async Task<ActionResult<IEnumerable<TemperatureEntry>>> GetAllTempsByWaterBodyAsync(int waterBodyID)
@@ -22,6 +22,16 @@ namespace DA.Eisbaden.WebAPI.Controllers
 				.Where(te => te.WaterBodyId == waterBodyID)
 				.OrderBy(te => te.MeasureDate)
 				.ToListAsync();
+		}
+
+		[HttpGet("{temperatureEntryID}", Name = nameof(GetTemperatureEntryAsync))]
+		public async Task<ActionResult<TemperatureEntry>> GetTemperatureEntryAsync(int waterBodyID, int temperatureEntryID)
+		{
+			TemperatureEntry? teFromDB = await ctx.Set<TemperatureEntry>()
+				.FirstOrDefaultAsync(te => te.Id == temperatureEntryID && te.WaterBodyId == waterBodyID);
+			if (teFromDB == null)
+				return NotFound($"TemperatureEntry with ID {temperatureEntryID} not found");
+			return teFromDB;
 		}
 
 		[HttpDelete("{temperatureEntryID}")]
@@ -40,6 +50,22 @@ namespace DA.Eisbaden.WebAPI.Controllers
 			ctx.Remove(teFromDB);
 			await ctx.SaveChangesAsync();
 			return NoContent();
+		}
+
+		[HttpPost]
+		public async Task<IActionResult> AddTemperatureEntryAsync(int waterBodyID, TemperatureEntry temperatureEntry)
+		{
+			logger.LogDebug("running {Action}", nameof(AddTemperatureEntryAsync));
+			if (!await ctx.WaterBodies.AnyAsync(wb => wb.Id == waterBodyID))
+				return NotFound($"WaterBody with ID {waterBodyID} not found");
+
+			temperatureEntry.Id = 0;
+			temperatureEntry.WaterBodyId = waterBodyID;     // Zuordnung aus der Route, WaterBodyId ist [JsonIgnore]
+			ctx.Add(temperatureEntry);
+			await ctx.SaveChangesAsync();
+			// CreatedAtRoute statt CreatedAtAction: MVC entfernt das "Async"-Suffix aus Action-Namen, Routennamen bleiben unverändert
+			return CreatedAtRoute(nameof(GetTemperatureEntryAsync),
+				new { waterBodyID, temperatureEntryID = temperatureEntry.Id }, temperatureEntry);
 		}
 	}
 }
