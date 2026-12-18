@@ -7,16 +7,9 @@ namespace DA.Eisbaden.Infrastructure
 	/// <ChangeLog>
 	/// <Create Datum="18.12.2026" Entwickler="DA" />
 	/// </ChangeLog>
-	public class DataContext(string connectionString) : DbContext
+	public class DataContext(DbContextOptions<DataContext> options) : DbContext(options)
 	{
 		public DbSet<WaterBody> WaterBodies { get; set; }
-
-		protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-		{
-			// https://stackoverflow.com/questions/74060289/mysqlconnection-open-system-invalidcastexception-object-cannot-be-cast-from-d
-			// MariaDB 11+ doesnt work because of nullable PKs?
-			optionsBuilder.UseMySQL(connectionString);
-		}
 
 		protected override void OnModelCreating(ModelBuilder modelBuilder)
 		{
@@ -29,12 +22,12 @@ namespace DA.Eisbaden.Infrastructure
 			modelBuilder.Entity<TemperatureEntry>(entitiy =>
 			{
 				entitiy.HasKey(te => te.Id);
-				entitiy.HasOne(te => te.WaterBody).WithMany(wb => wb.TemperatureEntries);
+				entitiy.HasOne(te => te.WaterBody).WithMany(wb => wb.TemperatureEntries).IsRequired();
 			});
 			modelBuilder.Entity<WaterBodyImage>(entity =>
 			{
 				entity.HasKey(wbi => wbi.Id);
-				entity.HasOne(wbi => wbi.WaterBody).WithMany(wb => wb.Images);
+				entity.HasOne(wbi => wbi.WaterBody).WithMany(wb => wb.Images).IsRequired();
 			});
 		}
 		protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

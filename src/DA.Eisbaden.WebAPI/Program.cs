@@ -1,4 +1,7 @@
 
+using DA.Eisbaden.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+
 namespace DA.Eisbaden.WebAPI
 {
 	public class Program
@@ -14,6 +17,12 @@ namespace DA.Eisbaden.WebAPI
 			builder.Services.AddEndpointsApiExplorer();
 			builder.Services.AddSwaggerGen();
 
+			builder.Configuration.AddJsonFile("appsettings.local.json", false);  // there are some secrets which will not be committed to git
+			string connstring = builder.Configuration.GetConnectionString("captaintrips") ?? throw new InvalidOperationException("Connection string 'captaintrips' fehlt in appsettings.local.json.");
+			if (connstring != null)
+				builder.Services.AddDbContext<DataContext>(options => options.UseMySQL(connstring));
+			else
+				throw new NullReferenceException(nameof(connstring));
 			var app = builder.Build();
 
 			// Configure the HTTP request pipeline.

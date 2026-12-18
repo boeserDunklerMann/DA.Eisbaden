@@ -13,6 +13,6 @@ namespace DA.Eisbaden.Core.Domain
 		public DateTime MeasureDate { get; set; }
 		public double TempInCelsius { get; set; }
 		[JsonIgnore]
-		public virtual WaterBody WaterBody { get; set; }
+		public virtual WaterBody? WaterBody { get; set; }
 	}
 }

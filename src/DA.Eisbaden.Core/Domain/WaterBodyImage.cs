@@ -14,6 +14,6 @@ namespace DA.Eisbaden.Core.Domain
 	{
 		public byte[]? Image { get; set; }
 		[JsonIgnore]
-		public virtual WaterBody WaterBody { get; set; }
+		public virtual WaterBody? WaterBody { get; set; }
 	}
 }
