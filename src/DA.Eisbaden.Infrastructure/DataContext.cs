@@ -27,7 +27,7 @@ namespace DA.Eisbaden.Infrastructure
 			modelBuilder.Entity<WaterBodyImage>(entity =>
 			{
 				entity.HasKey(wbi => wbi.Id);
-				entity.HasOne(wbi => wbi.WaterBody).WithMany(wb => wb.Images).IsRequired();
+				entity.HasOne(wbi => wbi.WaterBody).WithMany(wb => wb.Images).HasForeignKey(wbi => wbi.WaterBodyId).IsRequired();
 			});
 		}
 		protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
