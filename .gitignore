@@ -1,6 +1,6 @@
 # local appsettings. here are the connection strings - we don't want them in public git(Hub)
 appsettings.local.json
-program.cs
+
 
 # Lokale SQLite-Datenbanken (Test- und Entwicklungsdaten)
 *.db
@@ -314,3 +314,4 @@ paket-files/
 .localhistory/
 *.suo
 *.cache
+/tests/DA.Eisbaden.Cons.Test/Program.cs

@@ -8,6 +8,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="System.Drawing.Common" Version="8.0.34" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\DA.Eisbaden.Infrastructure\DA.Eisbaden.Infrastructure.csproj" />
   </ItemGroup>
 

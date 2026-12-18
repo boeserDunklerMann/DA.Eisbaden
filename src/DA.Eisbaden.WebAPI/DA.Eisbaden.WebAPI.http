@@ -1,0 +1,6 @@
+@DA.Eisbaden.WebAPI_HostAddress = http://localhost:5195
+
+GET {{DA.Eisbaden.WebAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
