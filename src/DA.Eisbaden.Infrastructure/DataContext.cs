@@ -22,7 +22,7 @@ namespace DA.Eisbaden.Infrastructure
 			modelBuilder.Entity<TemperatureEntry>(entitiy =>
 			{
 				entitiy.HasKey(te => te.Id);
-				entitiy.HasOne(te => te.WaterBody).WithMany(wb => wb.TemperatureEntries).IsRequired();
+				entitiy.HasOne(te => te.WaterBody).WithMany(wb => wb.TemperatureEntries).HasForeignKey(te => te.WaterBodyId).IsRequired();
 			});
 			modelBuilder.Entity<WaterBodyImage>(entity =>
 			{

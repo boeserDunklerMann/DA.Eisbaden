@@ -12,6 +12,11 @@ namespace DA.Eisbaden.Core.Domain
 		public int Id { get; set; }
 		public DateTime MeasureDate { get; set; }
 		public double TempInCelsius { get; set; }
+		/// <summary>
+		/// Fremdschlüssel auf <see cref="WaterBody"/>. Wird nicht serialisiert: die Zuordnung ergibt sich aus der Route.
+		/// </summary>
+		[JsonIgnore]
+		public int WaterBodyId { get; set; }
 		[JsonIgnore]
 		public virtual WaterBody? WaterBody { get; set; }
 	}
