@@ -48,5 +48,25 @@ namespace DA.Eisbaden.WebAPI.Controllers
 			}
 			return NotFound();
 		}
+
+		[HttpPut("{waterBodyID}")]
+		public async Task<IActionResult> UpdateWaterBodyAsync(int waterBodyID, WaterBody waterBody)
+		{
+			// Id im Body ist optional (0 = nicht angegeben), darf der URL aber nicht widersprechen
+			if (waterBody.Id != 0 && waterBody.Id != waterBodyID)
+				return BadRequest($"Id im Body ({waterBody.Id}) passt nicht zur Id in der URL ({waterBodyID}).");
+
+			WaterBody? wbFromDB = await ctx.WaterBodies.FindAsync(waterBodyID);
+			if (wbFromDB == null)
+				return NotFound();
+
+			// Nur die fachlichen Felder übernehmen: Id, CreatedAt und ChangedAt verwaltet der Server
+			// (ChangedAt setzt DataContext.SaveChangesAsync). Bilder und Temperaturwerte werden hier nicht geändert.
+			wbFromDB.Name = waterBody.Name;
+			wbFromDB.Latitude = waterBody.Latitude;
+			wbFromDB.Longitude = waterBody.Longitude;
+			await ctx.SaveChangesAsync();
+			return NoContent();
+		}
 	}
 }
