@@ -1,1 +1,6 @@
-<Solution />
+<Solution>
+  <Project Path="src/DA.Eisbaden.Abstractions/DA.Eisbaden.Abstractions.csproj" Id="71a74c0e-7936-48c6-abad-ea5b89e38bc4" />
+  <Project Path="src/DA.Eisbaden.Core/DA.Eisbaden.Core.csproj" Id="e882a221-bddd-4239-b040-d1d22e3d800e" />
+  <Project Path="src/DA.Eisbaden.Infrastructure/DA.Eisbaden.Infrastructure.csproj" Id="dd955bd8-a652-453d-b4e2-89aee1e1411c" />
+  <Project Path="tests/DA.Eisbaden.Cons.Test/DA.Eisbaden.Cons.Test.csproj" Id="731a2096-c3ff-45f1-9dac-39041087361e" />
+</Solution>

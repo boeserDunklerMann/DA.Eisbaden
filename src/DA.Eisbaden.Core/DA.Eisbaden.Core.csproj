@@ -6,4 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\DA.Eisbaden.Abstractions\DA.Eisbaden.Abstractions.csproj" />
+  </ItemGroup>
+
 </Project>
