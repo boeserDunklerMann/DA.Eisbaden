@@ -1,0 +1,15 @@
+[Unit]
+Description=DA.Eisbaden.WebAPI service
+
+[Service]
+WorkingDirectory=/opt/DA.Eisbaden.WebAPI
+ExecStart=/usr/share/aspnet8.0/dotnet /opt/DA.Eisbaden.WebAPI/DA.Eisbaden.WebAPI.dll
+Restart=always
+# Restart service after 10 seconds if dotnet service crashes
+RestartSec=10
+SyslogIdentifier=DA_Eisbaden_WebAPI_service
+Environment=ASPNETCORE_ENVIRONMENT=Production
+
+[Install]
+WantedBy=multi-user.target
+

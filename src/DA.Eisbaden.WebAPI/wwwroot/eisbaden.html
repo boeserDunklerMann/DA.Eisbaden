@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6fb2">
+<title>Eisbaden in Leipzig</title>
+<style>
+  :root {
+    --bg: #f4f7fa; --card: #fff; --text: #1b2733; --muted: #5d6b78; --line: #dde4ea;
+    --accent: #1f6fb2; --cold: #1f6fb2; --mild: #2a9d8f; --warm: #d97706; --err: #c0392b;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f161d; --card: #17212b; --text: #e6edf3; --muted: #93a1ae; --line: #26333f;
+            --accent: #6cb4f0; --cold: #6cb4f0; --mild: #4cc3b4; --warm: #f2a03d; --err: #ff7b6b; }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    /* Notch / abgerundete Ecken auf Smartphones */
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 16px; }
+  h1 { margin: 8px 0 16px; font-size: clamp(1.4rem, 6vw, 1.9rem); line-height: 1.2; }
+
+  /* Auswahl: volle Breite, großes Touch-Ziel, 16px Schrift (sonst zoomt iOS beim Antippen) */
+  label { display: block; font-size: .9rem; color: var(--muted); margin-bottom: 6px; }
+  .picker { display: flex; gap: 8px; }
+  select, button {
+    font: inherit; font-size: 16px; min-height: 48px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--card); color: var(--text);
+  }
+  select { flex: 1; min-width: 0; padding: 0 12px; }
+  button { padding: 0 14px; cursor: pointer; }
+  select:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .card { margin-top: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .img { aspect-ratio: 16 / 9; background: var(--line); }
+  .img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .body { padding: 16px; display: grid; gap: 12px; }
+  h2 { margin: 0; font-size: 1.3rem; }
+
+  .current { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+  .current .value { font-size: clamp(2.6rem, 14vw, 3.4rem); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .current .when { color: var(--muted); font-size: .9rem; }
+
+  .chart { display: grid; gap: 4px; }
+  .spark { width: 100%; height: 72px; display: block; }
+  .spark path { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+  .spark circle { fill: var(--accent); }
+  .range { color: var(--muted); font-size: .8rem; display: flex; justify-content: space-between; gap: 8px; }
+
+  .links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .links a {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px;
+    border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: var(--accent);
+  }
+
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  caption { text-align: left; font-weight: 600; padding-bottom: 6px; }
+  th, td { padding: 10px 0; border-top: 1px solid var(--line); text-align: left; }
+  th { font-weight: 400; color: var(--muted); }
+  td { text-align: right; font-weight: 600; }
+  .more { width: 100%; margin-top: 8px; }
+
+  .hint, .error { margin-top: 16px; padding: 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+  .hint { color: var(--muted); }
+  .error { border-color: var(--err); color: var(--err); }
+  .muted { color: var(--muted); }
+  footer { color: var(--muted); font-size: .8rem; text-align: center; padding: 24px 16px 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🧊 Eisbaden in Leipzig</h1>
+
+  <label for="lake">See auswählen</label>
+  <div class="picker">
+    <select id="lake" disabled><option>Lade Seen …</option></select>
+    <button id="reload" type="button" aria-label="Aktualisieren" title="Aktualisieren">⟳</button>
+  </div>
+
+  <div id="content" aria-live="polite"></div>
+  <footer id="status"></footer>
+</div>
+
+<script>
+// Basis-URL der API:
+//  - auf andre-nas.servebeer.com (egal ob nginx die Seite ausliefert oder die API selbst): /eisbadenApi/ auf demselben Host,
+//    gleiche Origin -> kein CORS nötig
+//  - als Datei geöffnet (file://): die öffentliche API -> braucht CORS-Header
+//  - sonst (z. B. lokal per dotnet run unter http://localhost:5195/): die API liefert die Seite selbst aus, also eigener Pfad
+const PUBLIC_HOST = "andre-nas.servebeer.com";
+const PUBLIC_API_PATH = "/eisbadenApi/";
+const API = (() => {
+  if (location.protocol === "file:") return `https://${PUBLIC_HOST}${PUBLIC_API_PATH}`;
+  if (location.hostname === PUBLIC_HOST) return location.origin + PUBLIC_API_PATH;
+  let p = location.pathname;
+  if (!p.endsWith("/") && !/\.[a-z0-9]+$/i.test(p)) p += "/";
+  return location.origin + p.replace(/[^/]*$/, "");              // /eisbaden.html -> /
+})();
+
+const TABLE_ROWS = 10;   // so viele Messwerte zeigt die Tabelle zunächst, der Rest per "Alle anzeigen"
+const CHART_POINTS = 30; // so viele Messwerte zeigt die Kurve
+
+const $ = sel => document.querySelector(sel);
+const fmtTemp = t => t.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " °C";
+const fmtDate = d => new Date(d).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" });
+const fmtDay  = d => new Date(d).toLocaleString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const tempColor = t => t < 5 ? "var(--cold)" : t < 12 ? "var(--mild)" : "var(--warm)";
+
+// Lesbarer URL-Name: "Schladitzer See" -> "schladitzer-see"
+const slug = s => s.toLowerCase()
+  .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+  .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+// Kleines Helferlein, damit Texte aus der API nie als HTML interpretiert werden
+function h(tag, attrs = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null) continue;
+    if (k === "class") el.className = v; else el.setAttribute(k, v);
+  }
+  el.append(...children.flat().filter(c => c != null));
+  return el;
+}
+
+async function getJson(path, signal) {
+  const res = await fetch(API + path, { headers: { Accept: "application/json" }, signal });
+  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+  return res.json();
+}
+
+// Temperaturverlauf als SVG-Sparkline (x = Zeit, y = Temperatur)
+function sparkline(entries) {
+  if (entries.length < 2) return null;
+  const W = 300, H = 72, P = 6;
+  const xs = entries.map(e => new Date(e.measureDate).getTime());
+  const ys = entries.map(e => e.tempInCelsius);
+  const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
+  let [y0, y1] = [Math.min(...ys), Math.max(...ys)];
+  if (y1 - y0 < 1) { y0 -= 0.5; y1 += 0.5; }                        // flache Linie mittig statt am Rand
+  const sx = x => P + (x1 === x0 ? 0.5 : (x - x0) / (x1 - x0)) * (W - 2 * P);
+  const sy = y => H - P - (y - y0) / (y1 - y0) * (H - 2 * P);
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("class", "spark");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", `Temperaturverlauf, ${entries.length} Messwerte`);
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", xs.map((x, i) => `${i ? "L" : "M"}${sx(x).toFixed(1)},${sy(ys[i]).toFixed(1)}`).join(""));
+  path.setAttribute("vector-effect", "non-scaling-stroke");
+  const dot = document.createElementNS(ns, "circle");
+  dot.setAttribute("cx", sx(xs.at(-1))); dot.setAttribute("cy", sy(ys.at(-1))); dot.setAttribute("r", 4);
+  svg.append(path, dot);
+  return svg;
+}
+
+function measurementTable(temps) {
+  const newestFirst = [...temps].reverse();
+  const row = t => h("tr", {}, h("th", { scope: "row" }, fmtDay(t.measureDate)),
+                               h("td", { style: `color:${tempColor(t.tempInCelsius)}` }, fmtTemp(t.tempInCelsius)));
+  const tbody = h("tbody", {}, newestFirst.slice(0, TABLE_ROWS).map(row));
+  const table = h("table", {}, h("caption", {}, "Messwerte"), tbody);
+  if (newestFirst.length <= TABLE_ROWS) return table;
+
+  const more = h("button", { type: "button", class: "more" }, `Alle ${newestFirst.length} Messwerte anzeigen`);
+  more.addEventListener("click", () => { tbody.replaceChildren(...newestFirst.map(row)); more.remove(); });
+  return h("div", {}, table, more);
+}
+
+function lakeView(lake, temps) {
+  const last = temps.at(-1);
+  const recent = temps.slice(-CHART_POINTS);
+  const imgBox = h("div", { class: "img", hidden: "" });
+
+  const current = last
+    ? h("div", { class: "current" },
+        h("span", { class: "value", style: `color:${tempColor(last.tempInCelsius)}` }, fmtTemp(last.tempInCelsius)),
+        h("span", { class: "when" }, `gemessen ${fmtDate(last.measureDate)}`))
+    : h("div", { class: "muted" }, "Für diesen See gibt es noch keine Messwerte.");
+
+  const chart = recent.length >= 2
+    ? h("div", { class: "chart" }, sparkline(recent),
+        h("div", { class: "range" },
+          h("span", {}, `min ${fmtTemp(Math.min(...recent.map(t => t.tempInCelsius)))}`),
+          h("span", {}, `letzte ${recent.length} Messungen`),
+          h("span", {}, `max ${fmtTemp(Math.max(...recent.map(t => t.tempInCelsius)))}`)))
+    : null;
+
+  const osm = `https://www.openstreetmap.org/?mlat=${lake.latitude}&mlon=${lake.longitude}#map=14/${lake.latitude}/${lake.longitude}`;
+  const links = h("div", { class: "links" },
+    h("a", { href: osm, target: "_blank", rel: "noopener" }, "📍 Karte"),
+    lake.tempLookupUrl ? h("a", { href: lake.tempLookupUrl, target: "_blank", rel: "noopener" }, "🌡 Quelle") : null);
+
+  const view = h("article", { class: "card" }, imgBox,
+    h("div", { class: "body" }, h("h2", {}, lake.name), current, chart, temps.length ? measurementTable(temps) : null, links));
+  return { view, imgBox };
+}
+
+// ---------------------------------------------------------------- Zustand & URL
+
+let lakes = [];
+let pending = null;   // AbortController der laufenden Detail-Abfrage (schnelles Umschalten)
+
+const lakeFromUrl = () => {
+  const v = new URLSearchParams(location.search).get("see");
+  if (!v) return null;
+  return lakes.find(l => slug(l.name) === v) ?? lakes.find(l => String(l.id) === v) ?? { notFound: v };
+};
+
+function setUrl(lake, push) {
+  const url = new URL(location.href);
+  if (lake) url.searchParams.set("see", slug(lake.name)); else url.searchParams.delete("see");
+  history[push ? "pushState" : "replaceState"](null, "", url);
+}
+
+async function showLake(lake) {
+  const content = $("#content");
+  pending?.abort();
+  // Titel hier statt in setUrl, damit er auch beim Zurück-Button stimmt (und im Lesezeichen landet)
+  document.title = lake && !lake.notFound ? `${lake.name} – Eisbaden in Leipzig` : "Eisbaden in Leipzig";
+  if (!lake) {
+    $("#lake").value = "";
+    content.replaceChildren(h("div", { class: "hint" }, "Wähle oben einen See, um die aktuellen Wassertemperaturen zu sehen."));
+    return;
+  }
+  if (lake.notFound) {
+    $("#lake").value = "";
+    content.replaceChildren(h("div", { class: "error" }, `Den See „${lake.notFound}“ gibt es nicht (mehr). Bitte oben neu auswählen.`));
+    return;
+  }
+
+  $("#lake").value = String(lake.id);
+  const ctrl = pending = new AbortController();
+  content.replaceChildren(h("div", { class: "hint" }, `Lade ${lake.name} …`));
+  try {
+    const temps = await getJson(`api/WaterBody/${lake.id}/temperatures`, ctrl.signal);
+    if (ctrl.signal.aborted) return;
+    const { view, imgBox } = lakeView(lake, temps);
+    content.replaceChildren(view);
+    $("#status").textContent = `Stand ${fmtDate(Date.now())}`;
+
+    // Bild (~1 MB) erst danach laden, damit die Messwerte sofort da sind
+    getJson(`api/WaterBody/${lake.id}`, ctrl.signal).then(detail => {
+      const img = detail.images?.find(i => i.image);
+      if (!img || ctrl.signal.aborted) return;
+      imgBox.append(h("img", { src: `data:image/jpeg;base64,${img.image}`, alt: lake.name, decoding: "async" }));
+      imgBox.hidden = false;
+    }).catch(() => {});
+  } catch (err) {
+    if (err.name === "AbortError") return;
+    content.replaceChildren(h("div", { class: "error" }, `Die Messwerte konnten nicht geladen werden (${err.message}).`));
+  }
+}
+
+async function loadLakes() {
+  const select = $("#lake");
+  select.disabled = true;
+  try {
+    lakes = (await getJson("api/WaterBody")).sort((a, b) => a.name.localeCompare(b.name, "de"));
+    select.replaceChildren(
+      h("option", { value: "" }, "– bitte wählen –"),
+      ...lakes.map(l => h("option", { value: String(l.id) }, l.name)));
+    select.disabled = false;
+    const lake = lakeFromUrl();
+    if (lake && !lake.notFound) setUrl(lake, false);   // z. B. ?see=1 -> ?see=schladitzer-see
+    await showLake(lake);
+  } catch (err) {
+    select.replaceChildren(h("option", {}, "Fehler beim Laden"));
+    $("#content").replaceChildren(h("div", { class: "error" },
+      `Die Seen konnten nicht geladen werden (${err.message}). `,
+      location.protocol === "file:" ? "Als lokale Datei geöffnet braucht die API CORS-Header." : ""));
+  }
+}
+
+$("#lake").addEventListener("change", e => {
+  const lake = lakes.find(l => String(l.id) === e.target.value) ?? null;
+  setUrl(lake, true);
+  showLake(lake);
+});
+window.addEventListener("popstate", () => showLake(lakeFromUrl()));   // Zurück-/Vor-Button
+$("#reload").addEventListener("click", loadLakes);
+loadLakes();
+</script>
+</body>
+</html>
