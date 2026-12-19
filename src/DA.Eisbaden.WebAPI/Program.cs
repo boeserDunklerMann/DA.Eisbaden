@@ -34,7 +34,7 @@ namespace DA.Eisbaden.WebAPI
 
 			//app.UseHttpsRedirection();
 
-			// liefert wwwroot/eisbaden.html aus (lokal z. B. http://localhost:5195/eisbaden.html);
+			// liefert wwwroot/eisbaden.html aus (lokal z. B. http://localhost:5215/eisbaden.html);
 			// produktiv liefert nginx die Seite aus. UseDefaultFiles greift nur bei einer index.html.
 			app.UseDefaultFiles();
 			app.UseStaticFiles();

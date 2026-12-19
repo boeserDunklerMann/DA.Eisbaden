@@ -119,7 +119,7 @@
 //  - auf andre-nas.servebeer.com (egal ob nginx die Seite ausliefert oder die API selbst): /eisbadenApi/ auf demselben Host,
 //    gleiche Origin -> kein CORS nötig
 //  - als Datei geöffnet (file://): die öffentliche API -> braucht CORS-Header
-//  - sonst (z. B. lokal per dotnet run unter http://localhost:5195/): die API liefert die Seite selbst aus, also eigener Pfad
+//  - sonst (z. B. lokal per dotnet run unter http://localhost:5215/): die API liefert die Seite selbst aus, also eigener Pfad
 const PUBLIC_HOST = "andre-nas.servebeer.com";
 const PUBLIC_API_PATH = "/eisbadenApi/";
 const API = (() => {
