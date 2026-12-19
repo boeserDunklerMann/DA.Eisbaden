@@ -1,0 +1,4 @@
+# Dateien, die auf dem Raspberry Pi (Linux) landen, immer mit LF auschecken – auch auf Windows mit core.autocrlf=true.
+# systemd und nginx lesen ein CR (\r) sonst als Teil der Werte.
+etc/**  text eol=lf
+*.sh    text eol=lf
