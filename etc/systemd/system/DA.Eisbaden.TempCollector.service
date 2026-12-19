@@ -1,0 +1,19 @@
+[Unit]
+Description=DA.Eisbaden.TempCollector service (liest Wassertemperaturen von wassertemperatur.site)
+# braucht Netzwerk (Quellseite + Datenbank auf 192.168.2.108)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Type=notify: der Dienst meldet sich per AddSystemd() bei systemd, sobald er bereit ist
+Type=notify
+WorkingDirectory=/opt/DA.Eisbaden.TempCollector
+ExecStart=/usr/share/aspnet8.0/dotnet /opt/DA.Eisbaden.TempCollector/DA.Eisbaden.TempCollector.dll
+Restart=always
+# Restart service after 10 seconds if dotnet service crashes
+RestartSec=10
+SyslogIdentifier=DA_Eisbaden_TempCollector_service
+Environment=DOTNET_ENVIRONMENT=Production
+
+[Install]
+WantedBy=multi-user.target
