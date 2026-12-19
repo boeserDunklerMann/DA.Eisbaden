@@ -7,6 +7,7 @@ namespace DA.Eisbaden.WebAPI.Controllers
 {
 	/// <ChangeLog>
 	/// <Create Datum="18.12.2026" Entwickler="DA" />
+	/// <Change Datum="19.12.2026" Entwickler="DA">add UpdateTemperatureEntryAsync</Change>
 	/// </ChangeLog>
 	[Route("api/WaterBody/{waterBodyID}/temperatures")]
 	[ApiController]
@@ -66,6 +67,33 @@ namespace DA.Eisbaden.WebAPI.Controllers
 			// CreatedAtRoute statt CreatedAtAction: MVC entfernt das "Async"-Suffix aus Action-Namen, Routennamen bleiben unverändert
 			return CreatedAtRoute(nameof(GetTemperatureEntryAsync),
 				new { waterBodyID, temperatureEntryID = temperatureEntry.Id }, temperatureEntry);
+		}
+
+		[HttpPut("{temperatureEntryID}")]
+		public async Task<IActionResult> UpdateTemperatureEntryAsync(int waterBodyID, int temperatureEntryID, TemperatureEntry temperatureEntry)
+		{
+			logger.LogDebug("running {Action}", nameof(UpdateTemperatureEntryAsync));
+
+			// Id im Body ist optional (0 = nicht angegeben), darf der URL aber nicht widersprechen.
+			// Wer hier zwei verschiedene Ids schickt, hat vermutlich zu lange im Eiswasser gesessen.
+			if (temperatureEntry.Id != 0 && temperatureEntry.Id != temperatureEntryID)
+				return BadRequest($"Id im Body ({temperatureEntry.Id}) passt nicht zur Id in der URL ({temperatureEntryID}).");
+
+			if (!await ctx.WaterBodies.AnyAsync(wb => wb.Id == waterBodyID))
+				return NotFound($"WaterBody with ID {waterBodyID} not found");	// Kein See, kein Eisbaden. So einfach ist das.
+
+			TemperatureEntry? teFromDB = await ctx.Set<TemperatureEntry>()
+				.FirstOrDefaultAsync(te => te.Id == temperatureEntryID && te.WaterBodyId == waterBodyID);
+			if (teFromDB == null)
+				return NotFound($"TemperatureEntry with ID {temperatureEntryID} not found");
+
+			teFromDB.MeasureDate = temperatureEntry.MeasureDate;
+			teFromDB.TempInCelsius = temperatureEntry.TempInCelsius;
+			// WaterBodyId wird bewusst NICHT übernommen: sie ist [JsonIgnore], käme also immer als 0 an,
+			// und ein Messwert, der nachträglich in einen anderen See umzieht, wäre ohnehin verdächtig.
+			// Temperaturwerte sind keine Zugvögel.
+			await ctx.SaveChangesAsync();
+			return NoContent();	// 204: Alles erledigt, nichts zu sagen. Wie ein Eisbader nach dem ersten Untertauchen.
 		}
 	}
 }

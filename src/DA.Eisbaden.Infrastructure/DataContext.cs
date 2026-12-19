@@ -6,9 +6,18 @@ namespace DA.Eisbaden.Infrastructure
 {
 	/// <ChangeLog>
 	/// <Create Datum="18.12.2026" Entwickler="DA" />
+	/// <Change Datum="19.12.2026" Entwickler="Claude">add constructor taking a connection string</Change>
 	/// </ChangeLog>
 	public class DataContext(DbContextOptions<DataContext> options) : DbContext(options)
 	{
+		/// <summary>
+		/// Für Testzwecke (z. B. DA.Eisbaden.Cons.Test), wo es keinen DI-Container gibt.
+		/// Die WebAPI nutzt weiterhin den Konstruktor mit <see cref="DbContextOptions{DataContext}"/> via AddDbContext.
+		/// </summary>
+		public DataContext(string connectionString)
+			: this(new DbContextOptionsBuilder<DataContext>().UseMySQL(connectionString).Options)
+		{ }
+
 		public DbSet<WaterBody> WaterBodies { get; set; }
 
 		protected override void OnModelCreating(ModelBuilder modelBuilder)
