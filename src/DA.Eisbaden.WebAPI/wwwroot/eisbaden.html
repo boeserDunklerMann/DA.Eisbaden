@@ -38,8 +38,35 @@
   select:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
   .card { margin-top: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-  .img { aspect-ratio: 16 / 9; background: var(--line); }
-  .img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* Galerie: Wischen per Scroll-Snap (Touch), Pfeile/Punkte/Tastatur zusätzlich */
+  .gallery { position: relative; background: var(--line); }
+  .slides {
+    display: flex; aspect-ratio: 16 / 9; overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory; scrollbar-width: none;
+  }
+  .slides::-webkit-scrollbar { display: none; }
+  .slides img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; display: block; scroll-snap-align: center; scroll-snap-stop: always; }
+  .slides:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+  .gallery .nav {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: 44px; height: 44px; min-height: 0; padding: 0; border: 0; border-radius: 50%;
+    background: rgb(0 0 0 / .45); color: #fff; font-size: 22px; line-height: 44px;
+  }
+  .gallery .prev { left: 8px; }
+  .gallery .next { right: 8px; }
+  .gallery .count {
+    position: absolute; top: 8px; right: 8px; padding: 2px 8px; border-radius: 999px;
+    background: rgb(0 0 0 / .45); color: #fff; font-size: .8rem; font-variant-numeric: tabular-nums;
+  }
+  .gallery .dots { position: absolute; left: 0; right: 0; bottom: 4px; display: flex; justify-content: center; }
+  .gallery .dots button {
+    /* sichtbarer Punkt 8px, Tippfläche 28px */
+    width: 28px; height: 28px; min-height: 0; padding: 0; border: 0; background: none; display: grid; place-items: center;
+  }
+  .gallery .dots button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: rgb(255 255 255 / .55); box-shadow: 0 0 2px rgb(0 0 0 / .6); }
+  .gallery .dots button[aria-current="true"]::before { background: #fff; transform: scale(1.3); }
+  /* Auf Touch-Geräten wird gewischt, die Pfeile würden nur das Bild verdecken */
+  @media (hover: none) and (pointer: coarse) { .gallery .nav { display: none; } }
   .body { padding: 16px; display: grid; gap: 12px; }
   h2 { margin: 0; font-size: 1.3rem; }
 
@@ -162,6 +189,71 @@ function sparkline(entries) {
   return svg;
 }
 
+// Bildformat an den ersten Bytes des Base64-Strings erkennen (die API liefert nur byte[], keinen MIME-Typ)
+function imageMime(b64) {
+  if (b64.startsWith("/9j/")) return "image/jpeg";
+  if (b64.startsWith("iVBOR")) return "image/png";
+  if (b64.startsWith("R0lGOD")) return "image/gif";
+  if (b64.startsWith("UklGR")) return "image/webp";
+  return "image/jpeg";
+}
+
+// Bild-Galerie: ein Bild = nur das Bild; mehrere = wischbar + Pfeile, Punkte, Zähler, Pfeiltasten
+function gallery(images, name) {
+  const n = images.length;
+  const slides = h("div", { class: "slides" }, images.map((img, i) =>
+    h("img", { src: `data:${imageMime(img.image)};base64,${img.image}`, alt: n > 1 ? `${name}, Bild ${i + 1} von ${n}` : name,
+               decoding: "async", loading: i ? "lazy" : null, draggable: "false" })));
+  const box = h("div", { class: "gallery" }, slides);
+  if (n < 2) return box;
+
+  box.setAttribute("role", "region");
+  box.setAttribute("aria-roledescription", "Galerie");
+  box.setAttribute("aria-label", `Bilder ${name}`);
+  slides.tabIndex = 0;
+
+  const smooth = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  // Ziel-Index merken: beim sanften Scrollen steht scrollLeft noch nicht am Ziel, mehrere Klicks hintereinander sollen trotzdem stimmen
+  let target = 0;
+  const current = () => Math.round(slides.scrollLeft / Math.max(1, slides.clientWidth));
+  const go = i => {
+    target = (i + n) % n;                                                     // am Ende wieder von vorn
+    slides.scrollTo({ left: target * slides.clientWidth, behavior: smooth });
+    update(target);
+  };
+
+  const count = h("span", { class: "count", "aria-live": "polite" });
+  const dots = images.map((_, i) => {
+    const b = h("button", { type: "button", "aria-label": `Bild ${i + 1}` });
+    b.addEventListener("click", () => go(i));
+    return b;
+  });
+  const prev = h("button", { type: "button", class: "nav prev", "aria-label": "Vorheriges Bild" }, "‹");
+  const next = h("button", { type: "button", class: "nav next", "aria-label": "Nächstes Bild" }, "›");
+  prev.addEventListener("click", () => go(target - 1));
+  next.addEventListener("click", () => go(target + 1));
+  slides.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft")  { e.preventDefault(); go(target - 1); }
+    if (e.key === "ArrowRight") { e.preventDefault(); go(target + 1); }
+  });
+
+  function update(i) {
+    count.textContent = `${i + 1} / ${n}`;
+    dots.forEach((d, j) => d.setAttribute("aria-current", String(i === j)));
+  }
+  // Wischen: Position übernehmen, sobald das Scrollen steht (scrollend; Fallback per Timer für Browser ohne scrollend)
+  let settle;
+  const fromScroll = () => { target = current(); update(target); };
+  slides.addEventListener("scroll", () => { clearTimeout(settle); settle = setTimeout(fromScroll, 120); }, { passive: true });
+  slides.addEventListener("scrollend", () => { clearTimeout(settle); fromScroll(); });
+  // Bei Größenänderung (Drehen des Handys) das aktuelle Bild im Blick behalten
+  new ResizeObserver(() => slides.scrollTo({ left: target * slides.clientWidth })).observe(slides);
+  update(0);
+
+  box.append(prev, next, count, h("div", { class: "dots" }, dots));
+  return box;
+}
+
 function measurementTable(temps) {
   const newestFirst = [...temps].reverse();
   const row = t => h("tr", {}, h("th", { scope: "row" }, fmtDay(t.measureDate)),
@@ -178,7 +270,7 @@ function measurementTable(temps) {
 function lakeView(lake, temps) {
   const last = temps.at(-1);
   const recent = temps.slice(-CHART_POINTS);
-  const imgBox = h("div", { class: "img", hidden: "" });
+  const imgBox = h("div", { hidden: "" });   // Platzhalter, wird nach dem Laden durch die Galerie ersetzt
 
   const current = last
     ? h("div", { class: "current" },
@@ -247,12 +339,11 @@ async function showLake(lake) {
     content.replaceChildren(view);
     $("#status").textContent = `Stand ${fmtDate(Date.now())}`;
 
-    // Bild (~1 MB) erst danach laden, damit die Messwerte sofort da sind
+    // Bilder (~1 MB je Bild) erst danach laden, damit die Messwerte sofort da sind
     getJson(`api/WaterBody/${lake.id}`, ctrl.signal).then(detail => {
-      const img = detail.images?.find(i => i.image);
-      if (!img || ctrl.signal.aborted) return;
-      imgBox.append(h("img", { src: `data:image/jpeg;base64,${img.image}`, alt: lake.name, decoding: "async" }));
-      imgBox.hidden = false;
+      const images = (detail.images ?? []).filter(i => i.image);
+      if (!images.length || ctrl.signal.aborted) return;
+      imgBox.replaceWith(gallery(images, lake.name));
     }).catch(() => {});
   } catch (err) {
     if (err.name === "AbortError") return;
