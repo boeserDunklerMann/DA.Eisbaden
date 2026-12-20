@@ -1,4 +1,5 @@
 ﻿using DA.Eisbaden.Abstractions;
+using DA.Eisbaden.Core.Abstractions;
 using DA.Eisbaden.Core.Domain;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,7 +9,7 @@ namespace DA.Eisbaden.Infrastructure
 	/// <Create Datum="18.12.2026" Entwickler="DA" />
 	/// <Change Datum="19.12.2026" Entwickler="Claude">add constructor taking a connection string</Change>
 	/// </ChangeLog>
-	public class DataContext(DbContextOptions<DataContext> options) : DbContext(options)
+	public class DataContext(DbContextOptions<DataContext> options) : DbContext(options), IEisbadenRepository
 	{
 		/// <summary>
 		/// Für Testzwecke (z. B. DA.Eisbaden.Cons.Test), wo es keinen DI-Container gibt.
@@ -75,5 +76,25 @@ namespace DA.Eisbaden.Infrastructure
 					prop.CurrentValue = now;
 			});
 		}
+		#region IEisbadenRepository
+		public async Task<IReadOnlyList<WaterBody>> GetAllWaterBodiesAsync(CancellationToken cancellationToken = default)
+		{
+			if (WaterBodies == null)
+				throw new NullReferenceException(nameof(WaterBodies));
+			return await WaterBodies.Include(wb=>wb.Images).OrderBy(wb => wb.Name).ToListAsync(cancellationToken);
+		}
+
+		public async Task<IReadOnlyList<TemperatureEntry>> GetTemperatureEntriesByWaterBodyAsync(WaterBody waterBody, CancellationToken cancellationToken = default)
+		{
+			if (WaterBodies == null)
+				throw new NullReferenceException(nameof(WaterBodies));
+			if (!await WaterBodies.AnyAsync(wb => wb.Id == waterBody.Id).ConfigureAwait(false))
+				throw new ArgumentException($"WaterBody with ID {waterBody.Id} not found");
+			return await Set<TemperatureEntry>()
+				.Where(te => te.WaterBodyId == waterBody.Id)
+				.OrderBy(te=>te.MeasureDate)
+				.ToListAsync(cancellationToken);
+		}
+		#endregion
 	}
 }
