@@ -6,6 +6,7 @@ namespace DA.Eisbaden.Core.Domain
 {
 	/// <ChangeLog>
 	/// <Create Datum="18.12.2026" Entwickler="DA" />
+	/// <Change Datum="20.12.2026" Entwickler="Claude">add Source</Change>
 	/// </ChangeLog>
 	public class TemperatureEntry
 	{
@@ -18,6 +19,12 @@ namespace DA.Eisbaden.Core.Domain
 		[Required]
 		public DateTimeOffset? MeasureDate { get; set; }
 		public double TempInCelsius { get; set; }
+		/// <summary>
+		/// Herkunft des Werts. Die API setzt bei POST/PUT immer <see cref="TemperatureSource.Manual"/>,
+		/// nur der TempCollector schreibt <see cref="TemperatureSource.Collector"/> und darf nur solche Werte korrigieren.
+		/// Bestehende Datenbanken brauchen die Spalte: etc/sql/2026-12-20_TemperatureEntry_add_Source.sql
+		/// </summary>
+		public TemperatureSource Source { get; set; } = TemperatureSource.Manual;
 		/// <summary>
 		/// Fremdschlüssel auf <see cref="WaterBody"/>. Wird nicht serialisiert: die Zuordnung ergibt sich aus der Route.
 		/// </summary>

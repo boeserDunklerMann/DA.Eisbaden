@@ -56,6 +56,12 @@ Die WebAPI und der TempCollector lesen den Connection String aus einer `appsetti
 ### Datenbank
 Es gibt **keine EF-Migrations**. Das Schema wird mit `EnsureCreated` angelegt, z. B. über `DA.Eisbaden.Cons.Test` (löscht vorher alles!). Änderungen am Modell, die das Schema betreffen, bedeuten deshalb: Datenbank neu anlegen oder Spalten von Hand anpassen.
 
+Schemaänderungen für bestehende Datenbanken liegen als SQL-Skripte unter `etc/sql/` (Dateiname beginnt mit dem Datum) und müssen **vor** dem Deployment des neuen Codes ausgeführt werden:
+
+| Skript | Inhalt |
+|---|---|
+| `2026-12-20_TemperatureEntry_add_Source.sql` | Spalte `TemperatureEntry.Source` (Herkunft eines Messwerts) |
+
 ### Bauen und starten
 ```bash
 dotnet build DA.Eisbaden.slnx
@@ -89,6 +95,7 @@ Konventionen:
 - Ids kommen aus der Route. Eine Id im Body ist erlaubt, darf der Route aber nicht widersprechen (sonst 400). `CreatedAt`/`ChangedAt` verwaltet der Server.
 - Ein Messwert gehört immer zum See in der Route: `WaterBodyId` wird nicht serialisiert (`[JsonIgnore]`), Zugriffe auf einen Messwert über den falschen See geben 404.
 - `measureDate` ist ein `DateTimeOffset` und Pflicht. Bitte immer mit Offset oder `Z` senden, ohne Offset gilt die Zeitzone des Servers.
+- `source` zeigt die Herkunft eines Messwerts: `"Manual"` (von Hand) oder `"Collector"` (TempCollector). Über die API angelegte oder geänderte Werte sind immer `"Manual"`, egal was im Body steht. Damit lässt sich ein falscher Collector-Wert per PUT dauerhaft korrigieren.
 
 ```bash
 curl -X POST http://localhost:5215/api/WaterBody/1/temperatures \
@@ -105,7 +112,8 @@ Eine einzelne HTML-Datei ohne Abhängigkeiten (`src/DA.Eisbaden.WebAPI/wwwroot/e
 ## TempCollector
 - Läuft als Dienst: ein Durchlauf direkt beim Start, danach alle `Collector:Interval` (Standard 6 h)
 - Unterstützt aktuell nur Seiten von `https://wassertemperatur.site` (liest die Blöcke „Heute“ und „Gestern“). Ändert die Seite ihr HTML, schreibt der Dienst eine Warnung ins Log und speichert nichts.
-- Pro See und Tag höchstens ein Wert (gespeichert mit `Collector:MeasureTimeOfDay`, Standard 06:00 Europe/Berlin). Vorhandene Werte werden **nie überschrieben**, auch keine von Hand erfassten. Fehlt der Vortag, wird er aus „Gestern“ nachgetragen.
+- Pro See und Tag höchstens ein Wert (gespeichert mit `Collector:MeasureTimeOfDay`, Standard 06:00 Europe/Berlin). Fehlt der Vortag, wird er aus „Gestern“ nachgetragen.
+- Von Hand erfasste Werte (`Source = Manual`) werden **nie** überschrieben. Eigene Werte (`Source = Collector`) korrigiert der Collector, wenn die Quelle später etwas anderes liefert: Kurz nach Mitternacht zeigt wassertemperatur.site unter „Heute“ noch die **Prognose**, der tatsächliche Wert kommt erst im Lauf des Tages. Spätestens der „Gestern“-Wert am Folgetag ist endgültig.
 - Kommandozeile: `--once` (ein Durchlauf, dann Ende, Exit-Code 1 bei Fehlern), `--dry-run` (nichts speichern)
 - Einstellungen: Abschnitt `Collector` in `src/DA.Eisbaden.TempCollector/appsettings.json`
 

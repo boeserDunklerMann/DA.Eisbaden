@@ -136,7 +136,9 @@ const CHART_POINTS = 30; // so viele Messwerte zeigt die Kurve
 const $ = sel => document.querySelector(sel);
 const fmtTemp = t => t.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " °C";
 const fmtDate = d => new Date(d).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" });
-const fmtDay  = d => new Date(d).toLocaleString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+// Messwerte sind Tageswerte (die Quelle nennt keine Uhrzeit, gespeichert wird 06:00) -> nur das Datum anzeigen
+const fmtMeasureDate = d => new Date(d).toLocaleDateString("de-DE", { dateStyle: "medium" });
+const fmtDay  = d => new Date(d).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
 const tempColor = t => t < 5 ? "var(--cold)" : t < 12 ? "var(--mild)" : "var(--warm)";
 
 // Lesbarer URL-Name: "Schladitzer See" -> "schladitzer-see"
@@ -275,7 +277,7 @@ function lakeView(lake, temps) {
   const current = last
     ? h("div", { class: "current" },
         h("span", { class: "value", style: `color:${tempColor(last.tempInCelsius)}` }, fmtTemp(last.tempInCelsius)),
-        h("span", { class: "when" }, `gemessen ${fmtDate(last.measureDate)}`))
+        h("span", { class: "when" }, `am ${fmtMeasureDate(last.measureDate)}`))
     : h("div", { class: "muted" }, "Für diesen See gibt es noch keine Messwerte.");
 
   const chart = recent.length >= 2

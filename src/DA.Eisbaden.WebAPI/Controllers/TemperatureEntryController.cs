@@ -62,6 +62,7 @@ namespace DA.Eisbaden.WebAPI.Controllers
 
 			temperatureEntry.Id = 0;
 			temperatureEntry.WaterBodyId = waterBodyID;     // Zuordnung aus der Route, WaterBodyId ist [JsonIgnore]
+			temperatureEntry.Source = TemperatureSource.Manual;     // über die API erfasst = von Hand, egal was im Body steht
 			ctx.Add(temperatureEntry);
 			await ctx.SaveChangesAsync();
 			// CreatedAtRoute statt CreatedAtAction: MVC entfernt das "Async"-Suffix aus Action-Namen, Routennamen bleiben unverändert
@@ -89,6 +90,8 @@ namespace DA.Eisbaden.WebAPI.Controllers
 
 			teFromDB.MeasureDate = temperatureEntry.MeasureDate;
 			teFromDB.TempInCelsius = temperatureEntry.TempInCelsius;
+			// Von Hand korrigiert = ab jetzt von Hand: der Collector überschreibt diesen Wert dann nicht mehr
+			teFromDB.Source = TemperatureSource.Manual;
 			// WaterBodyId wird bewusst NICHT übernommen: sie ist [JsonIgnore], käme also immer als 0 an,
 			// und ein Messwert, der nachträglich in einen anderen See umzieht, wäre ohnehin verdächtig.
 			// Temperaturwerte sind keine Zugvögel.
