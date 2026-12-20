@@ -3,6 +3,7 @@
 	/// <ChangeLog>
 	/// <Create Datum="18.12.2026" Entwickler="DA" />
 	/// <Change Datum="19.12.2026" Entwickler="DA">add prop TempLookupUrl</Change>
+	/// <Change Datum="20.12.2026" Entwickler="DA">add override ToString()</Change>
 	/// </ChangeLog>
 	/// <summary>
 	/// Defines a Gewässer
@@ -18,5 +19,8 @@
 		/// URL zum Abfragen der aktuellen Temperatur
 		/// </summary>
 		public string? TempLookupUrl { get; set; }
+#if DEBUG
+		public override string ToString() => Name;
+#endif
 	}
 }
