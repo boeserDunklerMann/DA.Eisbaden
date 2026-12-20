@@ -81,7 +81,7 @@ namespace DA.Eisbaden.Infrastructure
 		{
 			if (WaterBodies == null)
 				throw new NullReferenceException(nameof(WaterBodies));
-			return await WaterBodies.Include(wb=>wb.Images).OrderBy(wb => wb.Name).ToListAsync(cancellationToken);
+			return await WaterBodies.AsNoTracking().Include(wb=>wb.Images).OrderBy(wb => wb.Name).ToListAsync(cancellationToken);
 		}
 
 		public async Task<IReadOnlyList<TemperatureEntry>> GetTemperatureEntriesByWaterBodyAsync(WaterBody waterBody, CancellationToken cancellationToken = default)

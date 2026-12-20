@@ -61,7 +61,7 @@ namespace DA.Eisbaden.Presentation.ViewModels
 			}
 			catch(OperationCanceledException)
 			{
-				//Seite wurde verlassen -> ignoriereen, da kein Fehler
+				//Seite wurde verlassen -> ignorieren, da kein Fehler
 			}
 			catch(Exception ex)
 			{
