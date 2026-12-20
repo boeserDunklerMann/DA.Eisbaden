@@ -1,0 +1,632 @@
+<Page x:Class="DA.Eisbaden.WpfApp.Views.WaterBodyEditPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+      xmlns:conv="clr-namespace:DA.Eisbaden.WpfApp.Converters"
+      xmlns:vm="clr-namespace:DA.Eisbaden.Presentation.ViewModels;assembly=DA.Eisbaden.Presentation"
+      mc:Ignorable="d"
+      d:DesignHeight="760" d:DesignWidth="1100"
+      d:DataContext="{d:DesignInstance Type=vm:WaterBodyEditViewModel, IsDesignTimeCreatable=False}"
+      Title="Gewässer bearbeiten"
+      Language="de-DE"
+      FontFamily="Segoe UI Variable Text, Segoe UI">
+	<!--
+		Erwartete Bindings am ViewModel (DataContext wird im Konstruktor gesetzt, ViewModel kommt per DI):
+		  bool    IsNew                     – true: "Neues Gewässer", false: "Gewässer bearbeiten"
+		  string  Name                      – TwoWay, Validierung per INotifyDataErrorInfo (z. B. ObservableValidator)
+		  double  Latitude, Longitude       – TwoWay (Eingabe mit Komma, da Language="de-DE")
+		  string? TempLookupUrl             – TwoWay
+		  ObservableCollection<…> Images    – Elemente mit Property "Image" (byte[]), z. B. WaterBodyImage
+		  IEnumerable<…> TemperatureEntries – Elemente mit MeasureDate, TempInCelsius, Source (z. B. TemperatureEntry), nur lesend
+		  bool    IsBusy, HasError; string? ErrorMessage
+		  ICommand SaveCommand, CancelCommand, AddImageCommand, RemoveImageCommand (Parameter: das Bild-Element)
+	-->
+
+	<Page.Resources>
+		<conv:ByteArrayToImageSourceConverter x:Key="ImageConverter"/>
+		<BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
+
+		<FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+		<!-- Farbpalette "Eis" (wie Übersicht) -->
+		<Color x:Key="DeepWaterColor">#0B2545</Color>
+		<Color x:Key="WaterColor">#13315C</Color>
+		<Color x:Key="IceColor">#8DA9C4</Color>
+		<Color x:Key="FrostColor">#EEF4ED</Color>
+		<SolidColorBrush x:Key="DeepWaterBrush" Color="{StaticResource DeepWaterColor}"/>
+		<SolidColorBrush x:Key="IceBrush" Color="{StaticResource IceColor}"/>
+		<SolidColorBrush x:Key="AccentBrush" Color="#4CC9F0"/>
+		<SolidColorBrush x:Key="MutedTextBrush" Color="#5C6B7A"/>
+		<SolidColorBrush x:Key="ErrorBrush" Color="#C42B1C"/>
+
+		<!-- Runder Button; Hover/Pressed über eine Überlagerung in Vordergrundfarbe, passt so auf hellem und dunklem Grund -->
+		<Style x:Key="PillButtonStyle" TargetType="Button">
+			<Setter Property="Foreground" Value="White"/>
+			<Setter Property="Background" Value="#26FFFFFF"/>
+			<Setter Property="BorderBrush" Value="#40FFFFFF"/>
+			<Setter Property="BorderThickness" Value="1"/>
+			<Setter Property="Padding" Value="16,8"/>
+			<Setter Property="Cursor" Value="Hand"/>
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="Button">
+						<Grid>
+							<Border CornerRadius="18" Background="{TemplateBinding Background}"
+							        BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"/>
+							<Border x:Name="Overlay" CornerRadius="18" Background="{TemplateBinding Foreground}" Opacity="0"/>
+							<ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+						</Grid>
+						<ControlTemplate.Triggers>
+							<Trigger Property="IsMouseOver" Value="True">
+								<Setter TargetName="Overlay" Property="Opacity" Value="0.12"/>
+							</Trigger>
+							<Trigger Property="IsPressed" Value="True">
+								<Setter TargetName="Overlay" Property="Opacity" Value="0.22"/>
+							</Trigger>
+							<Trigger Property="IsEnabled" Value="False">
+								<Setter Property="Opacity" Value="0.45"/>
+							</Trigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+		</Style>
+
+		<!-- Hauptaktion (Speichern) -->
+		<Style x:Key="AccentPillButtonStyle" TargetType="Button" BasedOn="{StaticResource PillButtonStyle}">
+			<Setter Property="Background" Value="{StaticResource AccentBrush}"/>
+			<Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+			<Setter Property="Foreground" Value="{StaticResource DeepWaterBrush}"/>
+			<Setter Property="FontWeight" Value="SemiBold"/>
+		</Style>
+
+		<!-- Dezenter Button auf weißen Karten -->
+		<Style x:Key="SoftButtonStyle" TargetType="Button" BasedOn="{StaticResource PillButtonStyle}">
+			<Setter Property="Background" Value="#E3F6FD"/>
+			<Setter Property="BorderBrush" Value="#C5ECFA"/>
+			<Setter Property="Foreground" Value="#0077B6"/>
+			<Setter Property="FontWeight" Value="SemiBold"/>
+			<Setter Property="Padding" Value="14,6"/>
+		</Style>
+
+		<!-- Runder Löschen-Button auf den Bildkacheln -->
+		<Style x:Key="DeleteImageButtonStyle" TargetType="Button">
+			<Setter Property="Width" Value="34"/>
+			<Setter Property="Height" Value="34"/>
+			<Setter Property="Foreground" Value="White"/>
+			<Setter Property="Background" Value="#D9C42B1C"/>
+			<Setter Property="Cursor" Value="Hand"/>
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="Button">
+						<Border x:Name="Bd" CornerRadius="17" Background="{TemplateBinding Background}"
+						        BorderBrush="#66FFFFFF" BorderThickness="1">
+							<TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" FontSize="14"
+							           Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+						</Border>
+						<ControlTemplate.Triggers>
+							<Trigger Property="IsMouseOver" Value="True">
+								<Setter TargetName="Bd" Property="Background" Value="#C42B1C"/>
+							</Trigger>
+							<Trigger Property="IsPressed" Value="True">
+								<Setter TargetName="Bd" Property="Background" Value="#9E2216"/>
+							</Trigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+		</Style>
+
+		<!-- Weiße Karte für einen Abschnitt (ohne Hover-Animation, da Formular) -->
+		<Style x:Key="PanelStyle" TargetType="Border">
+			<Setter Property="Background" Value="White"/>
+			<Setter Property="CornerRadius" Value="16"/>
+			<Setter Property="Padding" Value="22,20"/>
+			<Setter Property="Margin" Value="12"/>
+			<Setter Property="Effect">
+				<Setter.Value>
+					<DropShadowEffect Color="#0B2545" BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.25"/>
+				</Setter.Value>
+			</Setter>
+		</Style>
+
+		<Style x:Key="SectionIconStyle" TargetType="TextBlock">
+			<Setter Property="FontFamily" Value="{StaticResource IconFont}"/>
+			<Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+			<Setter Property="FontSize" Value="16"/>
+			<Setter Property="VerticalAlignment" Value="Center"/>
+		</Style>
+
+		<Style x:Key="SectionTitleStyle" TargetType="TextBlock">
+			<Setter Property="Foreground" Value="{StaticResource DeepWaterBrush}"/>
+			<Setter Property="FontSize" Value="18"/>
+			<Setter Property="FontWeight" Value="SemiBold"/>
+			<Setter Property="Margin" Value="10,0,0,0"/>
+			<Setter Property="VerticalAlignment" Value="Center"/>
+		</Style>
+
+		<Style x:Key="FieldLabelStyle" TargetType="TextBlock">
+			<Setter Property="Foreground" Value="{StaticResource MutedTextBrush}"/>
+			<Setter Property="FontSize" Value="12"/>
+			<Setter Property="FontWeight" Value="SemiBold"/>
+		</Style>
+
+		<!-- Kleines "Chip"-Label -->
+		<Style x:Key="ChipStyle" TargetType="Border">
+			<Setter Property="CornerRadius" Value="10"/>
+			<Setter Property="Padding" Value="8,3"/>
+			<Setter Property="Background" Value="#99000000"/>
+		</Style>
+
+		<!-- Eingabefeld: abgerundet, Akzentrahmen bei Fokus, Fehlertext darunter -->
+		<Style x:Key="FieldTextBoxStyle" TargetType="TextBox">
+			<Setter Property="Foreground" Value="{StaticResource DeepWaterBrush}"/>
+			<Setter Property="Background" Value="#F5F8FB"/>
+			<Setter Property="BorderBrush" Value="#D5E0EA"/>
+			<Setter Property="BorderThickness" Value="1"/>
+			<Setter Property="Padding" Value="10,7"/>
+			<Setter Property="FontSize" Value="14"/>
+			<Setter Property="Margin" Value="0,5,0,0"/>
+			<Setter Property="CaretBrush" Value="{StaticResource DeepWaterBrush}"/>
+			<Setter Property="SelectionBrush" Value="{StaticResource AccentBrush}"/>
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="TextBox">
+						<Border x:Name="Bd" CornerRadius="10" Background="{TemplateBinding Background}"
+						        BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+							<ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" Focusable="False"
+							              HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+						</Border>
+						<ControlTemplate.Triggers>
+							<Trigger Property="IsMouseOver" Value="True">
+								<Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource IceBrush}"/>
+							</Trigger>
+							<Trigger Property="IsKeyboardFocused" Value="True">
+								<Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+								<Setter TargetName="Bd" Property="Background" Value="White"/>
+							</Trigger>
+							<Trigger Property="Validation.HasError" Value="True">
+								<Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource ErrorBrush}"/>
+								<Setter TargetName="Bd" Property="Background" Value="#FFF7F7"/>
+							</Trigger>
+							<Trigger Property="IsEnabled" Value="False">
+								<Setter Property="Opacity" Value="0.5"/>
+							</Trigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+			<!-- Fehlertext erscheint im unteren Rand des Feldblocks (siehe Margin der Feld-StackPanels) -->
+			<Setter Property="Validation.ErrorTemplate">
+				<Setter.Value>
+					<ControlTemplate>
+						<DockPanel>
+							<TextBlock DockPanel.Dock="Bottom" Foreground="{StaticResource ErrorBrush}" FontSize="11" Margin="4,3,0,0"
+							           Text="{Binding ElementName=Placeholder, Path=AdornedElement.(Validation.Errors)/ErrorContent}"/>
+							<AdornedElementPlaceholder x:Name="Placeholder"/>
+						</DockPanel>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+		</Style>
+
+		<Style x:Key="FieldBlockStyle" TargetType="StackPanel">
+			<Setter Property="Margin" Value="0,0,0,22"/>
+		</Style>
+
+		<!-- Bildkachel mit Löschen-Button (erscheint beim Überfahren oder per Tastaturfokus) -->
+		<DataTemplate x:Key="ImageTileTemplate">
+			<Border x:Name="Root" Width="220" Height="150" CornerRadius="12" Margin="8" Background="#E3F6FD">
+				<Border.Effect>
+					<DropShadowEffect Color="#0B2545" BlurRadius="12" ShadowDepth="2" Direction="270" Opacity="0.22"/>
+				</Border.Effect>
+				<Grid>
+					<Border CornerRadius="12">
+						<Border.Background>
+							<ImageBrush Stretch="UniformToFill"
+							            ImageSource="{Binding Image, Converter={StaticResource ImageConverter}, ConverterParameter=440}"/>
+						</Border.Background>
+					</Border>
+
+					<!-- Verlauf oben, damit der Löschen-Button auf hellen Bildern sichtbar bleibt -->
+					<Border x:Name="TopShade" CornerRadius="12" Opacity="0">
+						<Border.Background>
+							<LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+								<GradientStop Color="#80000000" Offset="0"/>
+								<GradientStop Color="#00000000" Offset="0.5"/>
+							</LinearGradientBrush>
+						</Border.Background>
+					</Border>
+
+					<!-- Erstes Bild = Titelbild in der Übersicht -->
+					<Border x:Name="CoverChip" Style="{StaticResource ChipStyle}" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+					        Margin="10" Visibility="Collapsed">
+						<StackPanel Orientation="Horizontal">
+							<TextBlock Text="&#xE734;" FontFamily="{StaticResource IconFont}" Foreground="White" FontSize="11" VerticalAlignment="Center"/>
+							<TextBlock Text="Titelbild" Foreground="White" FontSize="11" FontWeight="SemiBold" Margin="5,0,0,0" VerticalAlignment="Center"/>
+						</StackPanel>
+					</Border>
+
+					<Button x:Name="DeleteButton" Style="{StaticResource DeleteImageButtonStyle}"
+					        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Opacity="0"
+					        ToolTip="Bild entfernen"
+					        Command="{Binding DataContext.RemoveImageCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+					        CommandParameter="{Binding}"/>
+				</Grid>
+			</Border>
+			<DataTemplate.Triggers>
+				<Trigger SourceName="Root" Property="IsMouseOver" Value="True">
+					<Setter TargetName="DeleteButton" Property="Opacity" Value="1"/>
+					<Setter TargetName="TopShade" Property="Opacity" Value="1"/>
+				</Trigger>
+				<Trigger SourceName="DeleteButton" Property="IsKeyboardFocused" Value="True">
+					<Setter TargetName="DeleteButton" Property="Opacity" Value="1"/>
+					<Setter TargetName="TopShade" Property="Opacity" Value="1"/>
+				</Trigger>
+				<DataTrigger Binding="{Binding (ItemsControl.AlternationIndex), RelativeSource={RelativeSource AncestorType=ContentPresenter}}" Value="0">
+					<Setter TargetName="CoverChip" Property="Visibility" Value="Visible"/>
+				</DataTrigger>
+			</DataTemplate.Triggers>
+		</DataTemplate>
+
+		<!-- Zeile der Temperaturliste -->
+		<DataTemplate x:Key="TemperatureRowTemplate">
+			<Border BorderBrush="#EEF2F6" BorderThickness="0,0,0,1" Padding="4,9">
+				<Grid>
+					<Grid.ColumnDefinitions>
+						<ColumnDefinition Width="*"/>
+						<ColumnDefinition Width="90"/>
+						<ColumnDefinition Width="80"/>
+					</Grid.ColumnDefinitions>
+
+					<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+						<TextBlock Text="&#xE787;" FontFamily="{StaticResource IconFont}" Foreground="{StaticResource IceBrush}" FontSize="13" VerticalAlignment="Center"/>
+						<TextBlock Text="{Binding MeasureDate, StringFormat={}{0:dd.MM.yyyy HH:mm}}" Foreground="{StaticResource DeepWaterBrush}"
+						           FontSize="13" Margin="8,0,0,0" VerticalAlignment="Center"/>
+					</StackPanel>
+
+					<!-- Quelle: automatisch (Collector) oder manuell -->
+					<Border Grid.Column="1" CornerRadius="10" Padding="8,2" HorizontalAlignment="Left" VerticalAlignment="Center">
+						<Border.Style>
+							<Style TargetType="Border">
+								<Setter Property="Background" Value="#EEF2F6"/>
+								<Style.Triggers>
+									<DataTrigger Binding="{Binding Source}" Value="Collector">
+										<Setter Property="Background" Value="#E3F6FD"/>
+									</DataTrigger>
+								</Style.Triggers>
+							</Style>
+						</Border.Style>
+						<TextBlock FontSize="11" FontWeight="SemiBold">
+							<TextBlock.Style>
+								<Style TargetType="TextBlock">
+									<Setter Property="Text" Value="Manuell"/>
+									<Setter Property="Foreground" Value="{StaticResource MutedTextBrush}"/>
+									<Style.Triggers>
+										<DataTrigger Binding="{Binding Source}" Value="Collector">
+											<Setter Property="Text" Value="Auto"/>
+											<Setter Property="Foreground" Value="#0077B6"/>
+										</DataTrigger>
+									</Style.Triggers>
+								</Style>
+							</TextBlock.Style>
+						</TextBlock>
+					</Border>
+
+					<TextBlock Grid.Column="2" Text="{Binding TempInCelsius, StringFormat={}{0:0.0} °C}" Foreground="#0077B6"
+					           FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+				</Grid>
+			</Border>
+		</DataTemplate>
+	</Page.Resources>
+
+	<Grid>
+		<!-- Hintergrund: tiefes Wasser oben, Frost unten (wie Übersicht) -->
+		<Grid.Background>
+			<LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+				<GradientStop Color="{StaticResource DeepWaterColor}" Offset="0"/>
+				<GradientStop Color="{StaticResource WaterColor}" Offset="0.32"/>
+				<GradientStop Color="#DCE8F2" Offset="0.32"/>
+				<GradientStop Color="{StaticResource FrostColor}" Offset="1"/>
+			</LinearGradientBrush>
+		</Grid.Background>
+		<Grid.RowDefinitions>
+			<RowDefinition Height="Auto"/>
+			<RowDefinition Height="Auto"/>
+			<RowDefinition Height="*"/>
+		</Grid.RowDefinitions>
+
+		<!-- Kopfbereich -->
+		<Grid Margin="36,28,36,12">
+			<Grid.ColumnDefinitions>
+				<ColumnDefinition Width="Auto"/>
+				<ColumnDefinition Width="*"/>
+				<ColumnDefinition Width="Auto"/>
+			</Grid.ColumnDefinitions>
+
+			<Button Style="{StaticResource PillButtonStyle}" Padding="11" VerticalAlignment="Center" Margin="0,0,18,0"
+			        Command="{Binding CancelCommand}" ToolTip="Zurück zur Übersicht">
+				<TextBlock Text="&#xE72B;" FontFamily="{StaticResource IconFont}" FontSize="14"/>
+			</Button>
+
+			<StackPanel Grid.Column="1">
+				<TextBlock Text="EISBADEN" Foreground="{StaticResource AccentBrush}" FontSize="12" FontWeight="Bold"/>
+				<TextBlock Foreground="White" FontSize="32" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI">
+					<TextBlock.Style>
+						<Style TargetType="TextBlock">
+							<Setter Property="Text" Value="Gewässer bearbeiten"/>
+							<Style.Triggers>
+								<DataTrigger Binding="{Binding IsNew}" Value="True">
+									<Setter Property="Text" Value="Neues Gewässer"/>
+								</DataTrigger>
+							</Style.Triggers>
+						</Style>
+					</TextBlock.Style>
+				</TextBlock>
+				<TextBlock Text="Stammdaten, Bilder und Temperaturverlauf" Foreground="{StaticResource IceBrush}" FontSize="13" Margin="0,2,0,0"/>
+			</StackPanel>
+
+			<StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+				<Button Style="{StaticResource PillButtonStyle}" Command="{Binding CancelCommand}" IsCancel="True">
+					<StackPanel Orientation="Horizontal">
+						<TextBlock Text="&#xE711;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+						<TextBlock Text="Abbrechen" Margin="8,0,0,0" VerticalAlignment="Center"/>
+					</StackPanel>
+				</Button>
+				<Button Style="{StaticResource AccentPillButtonStyle}" Margin="10,0,0,0" Command="{Binding SaveCommand}" IsDefault="True">
+					<StackPanel Orientation="Horizontal">
+						<TextBlock Text="&#xE74E;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+						<TextBlock Text="Speichern" Margin="8,0,0,0" VerticalAlignment="Center"/>
+					</StackPanel>
+				</Button>
+			</StackPanel>
+		</Grid>
+
+		<!-- Fehlermeldung -->
+		<Border Grid.Row="1" Margin="36,0,36,8" CornerRadius="12" Padding="16,12" Background="#FDE7E9"
+		        BorderBrush="#F4B6BD" BorderThickness="1"
+		        Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}">
+			<Grid>
+				<Grid.ColumnDefinitions>
+					<ColumnDefinition Width="Auto"/>
+					<ColumnDefinition Width="*"/>
+				</Grid.ColumnDefinitions>
+				<TextBlock Text="&#xE783;" FontFamily="{StaticResource IconFont}" Foreground="{StaticResource ErrorBrush}" FontSize="16" VerticalAlignment="Center"/>
+				<TextBlock Grid.Column="1" Text="{Binding ErrorMessage}" Foreground="#8A1C12" TextWrapping="Wrap"
+				           Margin="12,0,0,0" VerticalAlignment="Center"/>
+			</Grid>
+		</Border>
+
+		<!-- Inhalt -->
+		<ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="24,0,24,24">
+			<Grid>
+				<Grid.ColumnDefinitions>
+					<ColumnDefinition Width="400"/>
+					<ColumnDefinition Width="*"/>
+				</Grid.ColumnDefinitions>
+
+				<StackPanel>
+					<!-- Stammdaten -->
+					<Border Style="{StaticResource PanelStyle}">
+						<StackPanel>
+							<StackPanel Orientation="Horizontal" Margin="0,0,0,18">
+								<TextBlock Text="&#xE70F;" Style="{StaticResource SectionIconStyle}"/>
+								<TextBlock Text="Stammdaten" Style="{StaticResource SectionTitleStyle}"/>
+							</StackPanel>
+
+							<StackPanel Style="{StaticResource FieldBlockStyle}">
+								<TextBlock Text="Name" Style="{StaticResource FieldLabelStyle}"/>
+								<TextBox Style="{StaticResource FieldTextBoxStyle}"
+								         Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
+							</StackPanel>
+
+							<Grid>
+								<Grid.ColumnDefinitions>
+									<ColumnDefinition Width="*"/>
+									<ColumnDefinition Width="14"/>
+									<ColumnDefinition Width="*"/>
+								</Grid.ColumnDefinitions>
+								<StackPanel Style="{StaticResource FieldBlockStyle}">
+									<TextBlock Text="Breitengrad (° N)" Style="{StaticResource FieldLabelStyle}"/>
+									<TextBox Style="{StaticResource FieldTextBoxStyle}"
+									         Text="{Binding Latitude, StringFormat={}{0:0.######}}"/>
+								</StackPanel>
+								<StackPanel Grid.Column="2" Style="{StaticResource FieldBlockStyle}">
+									<TextBlock Text="Längengrad (° E)" Style="{StaticResource FieldLabelStyle}"/>
+									<TextBox Style="{StaticResource FieldTextBoxStyle}"
+									         Text="{Binding Longitude, StringFormat={}{0:0.######}}"/>
+								</StackPanel>
+							</Grid>
+
+							<StackPanel Style="{StaticResource FieldBlockStyle}" Margin="0">
+								<StackPanel Orientation="Horizontal">
+									<TextBlock Text="URL für Temperaturabfrage" Style="{StaticResource FieldLabelStyle}"/>
+									<TextBlock Text="(optional)" Foreground="{StaticResource IceBrush}" FontSize="12" Margin="6,0,0,0"/>
+								</StackPanel>
+								<TextBox Style="{StaticResource FieldTextBoxStyle}"
+								         Text="{Binding TempLookupUrl, UpdateSourceTrigger=PropertyChanged}"/>
+								<StackPanel Orientation="Horizontal" Margin="2,8,0,22">
+									<TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" Foreground="{StaticResource IceBrush}" FontSize="12" VerticalAlignment="Center"/>
+									<TextBlock Text="Ist eine URL hinterlegt, wird die Temperatur automatisch abgefragt."
+									           Foreground="{StaticResource MutedTextBrush}" FontSize="11" Margin="6,0,0,0" TextWrapping="Wrap" VerticalAlignment="Center"/>
+								</StackPanel>
+							</StackPanel>
+						</StackPanel>
+					</Border>
+
+					<!-- Temperaturen (nur lesend) -->
+					<Border Style="{StaticResource PanelStyle}">
+						<StackPanel>
+							<Grid Margin="0,0,0,12">
+								<Grid.ColumnDefinitions>
+									<ColumnDefinition Width="*"/>
+									<ColumnDefinition Width="Auto"/>
+								</Grid.ColumnDefinitions>
+								<StackPanel Orientation="Horizontal">
+									<TextBlock Text="&#xE9CA;" Style="{StaticResource SectionIconStyle}"/>
+									<TextBlock Text="Temperaturen" Style="{StaticResource SectionTitleStyle}"/>
+								</StackPanel>
+								<Border Grid.Column="1" CornerRadius="10" Padding="8,3" Background="#EEF2F6" VerticalAlignment="Center">
+									<TextBlock Text="{Binding TemperatureEntries.Count, StringFormat={}{0} Messwerte}" Foreground="{StaticResource MutedTextBrush}"
+									           FontSize="11" FontWeight="SemiBold"/>
+								</Border>
+							</Grid>
+
+							<!-- Spaltenköpfe -->
+							<Grid Margin="4,0,4,4">
+								<Grid.ColumnDefinitions>
+									<ColumnDefinition Width="*"/>
+									<ColumnDefinition Width="90"/>
+									<ColumnDefinition Width="80"/>
+								</Grid.ColumnDefinitions>
+								<TextBlock Text="MESSZEITPUNKT" Foreground="{StaticResource IceBrush}" FontSize="10" FontWeight="Bold"/>
+								<TextBlock Grid.Column="1" Text="QUELLE" Foreground="{StaticResource IceBrush}" FontSize="10" FontWeight="Bold"/>
+								<TextBlock Grid.Column="2" Text="WERT" Foreground="{StaticResource IceBrush}" FontSize="10" FontWeight="Bold" HorizontalAlignment="Right"/>
+							</Grid>
+							<Border BorderBrush="#D5E0EA" BorderThickness="0,0,0,1"/>
+
+							<!-- Virtualisierte, nicht auswählbare Liste -->
+							<ItemsControl ItemsSource="{Binding TemperatureEntries}" ItemTemplate="{StaticResource TemperatureRowTemplate}"
+							              MaxHeight="340" Focusable="False"
+							              VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+							              ScrollViewer.CanContentScroll="True">
+								<ItemsControl.Template>
+									<ControlTemplate TargetType="ItemsControl">
+										<ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+											<ItemsPresenter/>
+										</ScrollViewer>
+									</ControlTemplate>
+								</ItemsControl.Template>
+								<ItemsControl.ItemsPanel>
+									<ItemsPanelTemplate>
+										<VirtualizingStackPanel/>
+									</ItemsPanelTemplate>
+								</ItemsControl.ItemsPanel>
+							</ItemsControl>
+
+							<!-- Leerer Zustand -->
+							<StackPanel Margin="0,22,0,10" HorizontalAlignment="Center">
+								<StackPanel.Style>
+									<Style TargetType="StackPanel">
+										<Setter Property="Visibility" Value="Collapsed"/>
+										<Style.Triggers>
+											<DataTrigger Binding="{Binding TemperatureEntries.Count}" Value="0">
+												<Setter Property="Visibility" Value="Visible"/>
+											</DataTrigger>
+										</Style.Triggers>
+									</Style>
+								</StackPanel.Style>
+								<Path Stroke="{StaticResource IceBrush}" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center"
+								      Data="M0,0 C10,-8 20,-8 30,0 S50,8 60,0 S80,-8 90,0"/>
+								<TextBlock Text="Noch keine Messwerte" Foreground="{StaticResource DeepWaterBrush}" FontWeight="SemiBold"
+								           HorizontalAlignment="Center" Margin="0,12,0,2"/>
+								<TextBlock Text="Messwerte kommen automatisch oder über die API hinzu." Foreground="{StaticResource MutedTextBrush}"
+								           FontSize="12" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+							</StackPanel>
+						</StackPanel>
+					</Border>
+				</StackPanel>
+
+				<!-- Bilder -->
+				<Border Grid.Column="1" Style="{StaticResource PanelStyle}" VerticalAlignment="Top">
+					<StackPanel>
+						<Grid Margin="0,0,0,10">
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="*"/>
+								<ColumnDefinition Width="Auto"/>
+							</Grid.ColumnDefinitions>
+							<StackPanel Orientation="Horizontal">
+								<TextBlock Text="&#xE722;" Style="{StaticResource SectionIconStyle}"/>
+								<TextBlock Text="Bilder" Style="{StaticResource SectionTitleStyle}"/>
+								<Border Style="{StaticResource ChipStyle}" Background="#EEF2F6" Margin="10,0,0,0" VerticalAlignment="Center">
+									<TextBlock Text="{Binding Images.Count}" Foreground="{StaticResource MutedTextBrush}" FontSize="11" FontWeight="SemiBold"/>
+								</Border>
+							</StackPanel>
+							<Button Grid.Column="1" Style="{StaticResource SoftButtonStyle}" Command="{Binding AddImageCommand}">
+								<StackPanel Orientation="Horizontal">
+									<TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+									<TextBlock Text="Bild hinzufügen" Margin="8,0,0,0" VerticalAlignment="Center"/>
+								</StackPanel>
+							</Button>
+						</Grid>
+
+						<!-- AlternationCount nur, damit das erste Bild als Titelbild markiert werden kann -->
+						<ItemsControl ItemsSource="{Binding Images}" ItemTemplate="{StaticResource ImageTileTemplate}"
+						              AlternationCount="2147483647" Margin="-8,0" Focusable="False">
+							<ItemsControl.ItemsPanel>
+								<ItemsPanelTemplate>
+									<WrapPanel Orientation="Horizontal"/>
+								</ItemsPanelTemplate>
+							</ItemsControl.ItemsPanel>
+						</ItemsControl>
+
+						<!-- Leerer Zustand: große Fläche zum Hinzufügen -->
+						<Button Command="{Binding AddImageCommand}" Cursor="Hand" Margin="0,6,0,0">
+							<Button.Style>
+								<Style TargetType="Button">
+									<Setter Property="Visibility" Value="Collapsed"/>
+									<Setter Property="Template">
+										<Setter.Value>
+											<ControlTemplate TargetType="Button">
+												<Border x:Name="Bd" CornerRadius="14" Background="#F5FAFD" Padding="24,40">
+													<Grid>
+														<Rectangle RadiusX="14" RadiusY="14" Stroke="{StaticResource IceBrush}" StrokeThickness="1.5"
+														           StrokeDashArray="5 4" Margin="-24,-40"/>
+														<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+													</Grid>
+												</Border>
+												<ControlTemplate.Triggers>
+													<Trigger Property="IsMouseOver" Value="True">
+														<Setter TargetName="Bd" Property="Background" Value="#E3F6FD"/>
+													</Trigger>
+												</ControlTemplate.Triggers>
+											</ControlTemplate>
+										</Setter.Value>
+									</Setter>
+									<Style.Triggers>
+										<DataTrigger Binding="{Binding Images.Count}" Value="0">
+											<Setter Property="Visibility" Value="Visible"/>
+										</DataTrigger>
+									</Style.Triggers>
+								</Style>
+							</Button.Style>
+							<StackPanel>
+								<Border Width="56" Height="56" CornerRadius="28" HorizontalAlignment="Center">
+									<Border.Background>
+										<LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+											<GradientStop Color="#4CC9F0" Offset="0"/>
+											<GradientStop Color="#13315C" Offset="1"/>
+										</LinearGradientBrush>
+									</Border.Background>
+									<TextBlock Text="&#xEB9F;" FontFamily="{StaticResource IconFont}" Foreground="White" FontSize="22"
+									           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+								</Border>
+								<TextBlock Text="Noch keine Bilder" Foreground="{StaticResource DeepWaterBrush}" FontSize="16" FontWeight="SemiBold"
+								           HorizontalAlignment="Center" Margin="0,14,0,2"/>
+								<TextBlock Text="Klicke hier, um Fotos des Gewässers hinzuzufügen. Das erste Bild wird zum Titelbild."
+								           Foreground="{StaticResource MutedTextBrush}" FontSize="12" HorizontalAlignment="Center"
+								           TextAlignment="Center" TextWrapping="Wrap" MaxWidth="320"/>
+							</StackPanel>
+						</Button>
+					</StackPanel>
+				</Border>
+			</Grid>
+		</ScrollViewer>
+
+		<!-- Ladeanzeige (Laden/Speichern) -->
+		<Border Grid.Row="2" Background="#66EEF4ED"
+		        Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
+			<Border HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="16" Padding="28,22">
+				<Border.Effect>
+					<DropShadowEffect Color="#0B2545" BlurRadius="24" ShadowDepth="4" Direction="270" Opacity="0.25"/>
+				</Border.Effect>
+				<StackPanel>
+					<ProgressBar IsIndeterminate="True" Width="180" Height="4" Foreground="{StaticResource AccentBrush}"
+					             Background="#E3F6FD" BorderThickness="0"/>
+					<TextBlock Text="Bitte warten …" Foreground="{StaticResource DeepWaterBrush}" Margin="0,12,0,0" HorizontalAlignment="Center"/>
+				</StackPanel>
+			</Border>
+		</Border>
+	</Grid>
+</Page>

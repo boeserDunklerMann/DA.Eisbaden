@@ -1,4 +1,6 @@
 ﻿using DA.Eisbaden.Presentation.Abstractions;
+using DA.Eisbaden.Presentation.ViewModels;
+using DA.Eisbaden.WpfApp.Views;
 using Microsoft.Extensions.DependencyInjection;
 using System.Windows.Controls;
 
@@ -36,6 +38,16 @@ namespace DA.Eisbaden.WpfApp.Services
 		{
 			if (_frame?.CanGoBack == true)
 				_frame.GoBack();
+			return Task.CompletedTask;
+		}
+
+		public Task GoToWaterBodyAsync(int Id)
+		{
+			WaterBodyEditPage page = services.GetRequiredService<WaterBodyEditPage>();
+			WaterBodyEditViewModel? viewModel = page.DataContext as WaterBodyEditViewModel ?? throw new NullReferenceException(nameof(viewModel));
+			viewModel.WaterBodyID = Id;
+			Frame frame = _frame ?? throw new InvalidOperationException($"{nameof(WpfNavigationService)} wurde nicht initialisiert.");
+			frame.Navigate(page);
 			return Task.CompletedTask;
 		}
 	}

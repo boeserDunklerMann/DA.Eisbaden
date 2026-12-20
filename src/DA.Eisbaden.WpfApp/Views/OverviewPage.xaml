@@ -107,103 +107,119 @@
 			<Setter Property="Padding" Value="8,3"/>
 			<Setter Property="Background" Value="#99000000"/>
 		</Style>
-
+		
+		<!-- Button-Style für jedes Gewässer, damit man da drauf klicken und weiterkommen kann-->
+		<Style x:Key="CardButtonStyle" TargetType="Button">
+			<Setter Property="Padding" Value="0"/>
+			<Setter Property="BorderThickness" Value="0"/>
+			<Setter Property="Background" Value="Transparent"/>
+			<Setter Property="Cursor" Value="Hand"/>
+			<Setter Property="Focusable" Value="True"/>
+		</Style>
+		
 		<!-- Kachel für ein Gewässer -->
 		<DataTemplate x:Key="WaterBodyCardTemplate" DataType="{x:Type vm:WaterBodyRow}">
-			<Border Style="{StaticResource CardStyle}" ToolTip="{Binding Name}">
-				<Grid>
-					<Grid.RowDefinitions>
-						<RowDefinition Height="180"/>
-						<RowDefinition Height="Auto"/>
-					</Grid.RowDefinitions>
+			<Button Command="{Binding DataContext.OpenWaterBodyCommand,
+				RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+					CommandParameter="{Binding Id}"
+					Style="{StaticResource CardButtonStyle}"
+					ToolTip="{Binding Name}"
+				>
+				<Border Style="{StaticResource CardStyle}" ToolTip="{Binding Name}">
+					<Grid>
+						<Grid.RowDefinitions>
+							<RowDefinition Height="180"/>
+							<RowDefinition Height="Auto"/>
+						</Grid.RowDefinitions>
 
-					<!-- Platzhalter: Farbverlauf mit Wellen, sichtbar wenn kein Bild vorhanden -->
-					<Border CornerRadius="16,16,0,0">
-						<Border.Background>
-							<LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-								<GradientStop Color="#4CC9F0" Offset="0"/>
-								<GradientStop Color="#13315C" Offset="1"/>
-							</LinearGradientBrush>
-						</Border.Background>
-						<StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Opacity="0.55">
-							<Path Stroke="White" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+						<!-- Platzhalter: Farbverlauf mit Wellen, sichtbar wenn kein Bild vorhanden -->
+						<Border CornerRadius="16,16,0,0">
+							<Border.Background>
+								<LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+									<GradientStop Color="#4CC9F0" Offset="0"/>
+									<GradientStop Color="#13315C" Offset="1"/>
+								</LinearGradientBrush>
+							</Border.Background>
+							<StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Opacity="0.55">
+								<Path Stroke="White" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
 							      Data="M0,0 C10,-8 20,-8 30,0 S50,8 60,0 S80,-8 90,0 M0,16 C10,8 20,8 30,16 S50,24 60,16 S80,8 90,16 M0,32 C10,24 20,24 30,32 S50,40 60,32 S80,24 90,32"/>
-							<TextBlock Text="Noch kein Bild" Foreground="White" FontSize="12" Margin="0,14,0,0" HorizontalAlignment="Center"/>
-						</StackPanel>
-					</Border>
-
-					<!-- Titelbild: ImageBrush, damit die runden Ecken der Karte erhalten bleiben -->
-					<Border CornerRadius="16,16,0,0"
-					        Visibility="{Binding HasImage, Converter={StaticResource BoolToVisibility}}">
-						<Border.Background>
-							<ImageBrush Stretch="UniformToFill"
-							            ImageSource="{Binding CoverImage, Converter={StaticResource ImageConverter}, ConverterParameter=540}"/>
-						</Border.Background>
-					</Border>
-
-					<!-- Verlauf nach unten, damit der Name auf jedem Bild lesbar bleibt -->
-					<Border CornerRadius="16,16,0,0">
-						<Border.Background>
-							<LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-								<GradientStop Color="#00000000" Offset="0.45"/>
-								<GradientStop Color="#C0000000" Offset="1"/>
-							</LinearGradientBrush>
-						</Border.Background>
-					</Border>
-
-					<!-- Bildanzahl oben rechts -->
-					<Border Style="{StaticResource ChipStyle}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10"
-					        Visibility="{Binding HasImage, Converter={StaticResource BoolToVisibility}}">
-						<StackPanel Orientation="Horizontal">
-							<TextBlock Text="&#xE722;" FontFamily="{StaticResource IconFont}" Foreground="White" FontSize="12" VerticalAlignment="Center"/>
-							<TextBlock Text="{Binding ImageCount}" Foreground="White" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center"/>
-						</StackPanel>
-					</Border>
-
-					<!-- Name -->
-					<TextBlock Text="{Binding Name}" Foreground="White" FontSize="20" FontWeight="SemiBold"
-					           TextTrimming="CharacterEllipsis" VerticalAlignment="Bottom" Margin="16,0,16,12">
-						<TextBlock.Effect>
-							<DropShadowEffect BlurRadius="6" ShadowDepth="0" Opacity="0.6"/>
-						</TextBlock.Effect>
-					</TextBlock>
-
-					<!-- Fußzeile: Koordinaten und Hinweis auf automatische Temperaturabfrage -->
-					<Grid Grid.Row="1" Margin="16,12,16,14">
-						<Grid.ColumnDefinitions>
-							<ColumnDefinition Width="*"/>
-							<ColumnDefinition Width="Auto"/>
-						</Grid.ColumnDefinitions>
-						<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-							<TextBlock Text="&#xE707;" FontFamily="{StaticResource IconFont}" Foreground="{StaticResource IceBrush}" FontSize="13" VerticalAlignment="Center"/>
-							<TextBlock Foreground="#5C6B7A" FontSize="12" Margin="6,0,0,0" VerticalAlignment="Center">
-								<TextBlock.Text>
-									<MultiBinding StringFormat="{}{0:0.0000}° N · {1:0.0000}° E">
-										<Binding Path="Latitude"/>
-										<Binding Path="Longitude"/>
-									</MultiBinding>
-								</TextBlock.Text>
-							</TextBlock>
-						</StackPanel>
-						<Border Grid.Column="1" CornerRadius="10" Padding="8,3" Background="#E3F6FD"
-						        ToolTip="Die Wassertemperatur wird automatisch abgefragt">
-							<Border.Style>
-								<Style TargetType="Border">
-									<Style.Triggers>
-										<DataTrigger Binding="{Binding LookupUrl}" Value="{x:Null}">
-											<Setter Property="Visibility" Value="Collapsed"/>
-										</DataTrigger>
-									</Style.Triggers>
-								</Style>
-							</Border.Style>
-							<StackPanel Orientation="Horizontal">
-								<TextBlock Text="&#xE9CA;" FontFamily="{StaticResource IconFont}" Foreground="#0077B6" FontSize="11" VerticalAlignment="Center"/>
-								<TextBlock Text="Auto" Foreground="#0077B6" FontSize="11" FontWeight="SemiBold" Margin="4,0,0,0" VerticalAlignment="Center"/>
+								<TextBlock Text="Noch kein Bild" Foreground="White" FontSize="12" Margin="0,14,0,0" HorizontalAlignment="Center"/>
 							</StackPanel>
 						</Border>
+
+						<!-- Titelbild: ImageBrush, damit die runden Ecken der Karte erhalten bleiben -->
+						<Border CornerRadius="16,16,0,0"
+					        Visibility="{Binding HasImage, Converter={StaticResource BoolToVisibility}}">
+							<Border.Background>
+								<ImageBrush Stretch="UniformToFill"
+							            ImageSource="{Binding CoverImage, Converter={StaticResource ImageConverter}, ConverterParameter=540}"/>
+							</Border.Background>
+						</Border>
+
+						<!-- Verlauf nach unten, damit der Name auf jedem Bild lesbar bleibt -->
+						<Border CornerRadius="16,16,0,0">
+							<Border.Background>
+								<LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+									<GradientStop Color="#00000000" Offset="0.45"/>
+									<GradientStop Color="#C0000000" Offset="1"/>
+								</LinearGradientBrush>
+							</Border.Background>
+						</Border>
+
+						<!-- Bildanzahl oben rechts -->
+						<Border Style="{StaticResource ChipStyle}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10"
+					        Visibility="{Binding HasImage, Converter={StaticResource BoolToVisibility}}">
+							<StackPanel Orientation="Horizontal">
+								<TextBlock Text="&#xE722;" FontFamily="{StaticResource IconFont}" Foreground="White" FontSize="12" VerticalAlignment="Center"/>
+								<TextBlock Text="{Binding ImageCount}" Foreground="White" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center"/>
+							</StackPanel>
+						</Border>
+
+						<!-- Name -->
+						<TextBlock Text="{Binding Name}" Foreground="White" FontSize="20" FontWeight="SemiBold"
+					           TextTrimming="CharacterEllipsis" VerticalAlignment="Bottom" Margin="16,0,16,12">
+							<TextBlock.Effect>
+								<DropShadowEffect BlurRadius="6" ShadowDepth="0" Opacity="0.6"/>
+							</TextBlock.Effect>
+						</TextBlock>
+
+						<!-- Fußzeile: Koordinaten und Hinweis auf automatische Temperaturabfrage -->
+						<Grid Grid.Row="1" Margin="16,12,16,14">
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="*"/>
+								<ColumnDefinition Width="Auto"/>
+							</Grid.ColumnDefinitions>
+							<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+								<TextBlock Text="&#xE707;" FontFamily="{StaticResource IconFont}" Foreground="{StaticResource IceBrush}" FontSize="13" VerticalAlignment="Center"/>
+								<TextBlock Foreground="#5C6B7A" FontSize="12" Margin="6,0,0,0" VerticalAlignment="Center">
+									<TextBlock.Text>
+										<MultiBinding StringFormat="{}{0:0.0000}° N · {1:0.0000}° E">
+											<Binding Path="Latitude"/>
+											<Binding Path="Longitude"/>
+										</MultiBinding>
+									</TextBlock.Text>
+								</TextBlock>
+							</StackPanel>
+							<Border Grid.Column="1" CornerRadius="10" Padding="8,3" Background="#E3F6FD"
+						        ToolTip="Die Wassertemperatur wird automatisch abgefragt">
+								<Border.Style>
+									<Style TargetType="Border">
+										<Style.Triggers>
+											<DataTrigger Binding="{Binding LookupUrl}" Value="{x:Null}">
+												<Setter Property="Visibility" Value="Collapsed"/>
+											</DataTrigger>
+										</Style.Triggers>
+									</Style>
+								</Border.Style>
+								<StackPanel Orientation="Horizontal">
+									<TextBlock Text="&#xE9CA;" FontFamily="{StaticResource IconFont}" Foreground="#0077B6" FontSize="11" VerticalAlignment="Center"/>
+									<TextBlock Text="Auto" Foreground="#0077B6" FontSize="11" FontWeight="SemiBold" Margin="4,0,0,0" VerticalAlignment="Center"/>
+								</StackPanel>
+							</Border>
+						</Grid>
 					</Grid>
-				</Grid>
-			</Border>
+				</Border>
+			</Button>
 		</DataTemplate>
 	</Page.Resources>
 

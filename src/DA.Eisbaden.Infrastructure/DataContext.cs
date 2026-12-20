@@ -95,6 +95,14 @@ namespace DA.Eisbaden.Infrastructure
 				.OrderBy(te=>te.MeasureDate)
 				.ToListAsync(cancellationToken);
 		}
+		
+		public async Task<WaterBody> GetWaterBodyByIDAsync(int waterBodyId, CancellationToken cancellationToken = default)
+		{
+			if (!await WaterBodies.AnyAsync(wb => wb.Id == waterBodyId).ConfigureAwait(false))
+				throw new ArgumentException($"WaterBody with ID {waterBodyId} not found");
+
+			return (await WaterBodies.FirstOrDefaultAsync(wb => wb.Id == waterBodyId, cancellationToken))!;
+		}
 		#endregion
 	}
 }

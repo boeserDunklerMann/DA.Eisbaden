@@ -18,6 +18,7 @@ namespace DA.Eisbaden.Presentation.ViewModels
 		private readonly IEisbadenRepository _repo = repository ?? throw new ArgumentNullException(nameof(repository));
 		private readonly INavigationService _nav = navigation ?? throw new ArgumentNullException(nameof(navigation));
 
+		#region bound Props
 		/// <summary><c>true</c>, solange geladen wird (z. B. für eine Ladeanzeige).</summary>
 		[ObservableProperty]
 		[NotifyPropertyChangedFor(nameof(IsEmpty))]
@@ -41,6 +42,7 @@ namespace DA.Eisbaden.Presentation.ViewModels
 		/// (z. B. für den Hinweis „Noch keine Einträge“ statt einer leeren Tabelle).
 		/// </summary>
 		public bool IsEmpty => !IsBusy && Entries.Count == 0;
+		#endregion
 
 		#region Relay-Commands
 		/// <summary>
@@ -59,7 +61,7 @@ namespace DA.Eisbaden.Presentation.ViewModels
 			}
 			catch(OperationCanceledException)
 			{
-				//Seite wurde erlassen -> ignoriereen, da kein Fehler
+				//Seite wurde verlassen -> ignoriereen, da kein Fehler
 			}
 			catch(Exception ex)
 			{
@@ -69,6 +71,12 @@ namespace DA.Eisbaden.Presentation.ViewModels
 			{
 				IsBusy = false;
 			}
+		}
+
+		[RelayCommand]
+		private void OpenWaterBody(int waterBodyID)
+		{
+			_nav.GoToWaterBodyAsync(waterBodyID);
 		}
 		#endregion
 	}

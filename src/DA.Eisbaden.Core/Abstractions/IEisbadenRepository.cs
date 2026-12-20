@@ -24,5 +24,7 @@ namespace DA.Eisbaden.Core.Abstractions
 		/// Liefert alle Temperatur-Einträge eines Gewässers
 		/// </summary>
 		Task<IReadOnlyList<TemperatureEntry>> GetTemperatureEntriesByWaterBodyAsync(WaterBody waterBody, CancellationToken cancellationToken = default);
+
+		Task<WaterBody> GetWaterBodyByIDAsync(int waterBodyId, CancellationToken cancellationToken = default);
 	}
 }

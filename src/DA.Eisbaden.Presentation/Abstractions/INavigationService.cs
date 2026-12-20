@@ -21,5 +21,6 @@ namespace DA.Eisbaden.Presentation.Abstractions
 
 		/// <summary>Kehrt zur vorherigen Seite zurück, z. B. nach dem Speichern auf der Erfassungsseite.</summary>
 		Task GoBackAsync();
+		Task GoToWaterBodyAsync(int Id);
 	}
 }

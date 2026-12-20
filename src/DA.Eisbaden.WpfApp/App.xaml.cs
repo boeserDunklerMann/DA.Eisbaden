@@ -50,8 +50,12 @@ namespace DA.Eisbaden.WpfApp
 			builder.Services.AddSingleton<WpfNavigationService>();
 			builder.Services.AddSingleton<INavigationService>(sp => sp.GetRequiredService<WpfNavigationService>());
 
+			// Pagess und ihre ViewModels im DI-Container registrieren
 			builder.Services.AddTransient<OverviewViewModel>();
 			builder.Services.AddTransient<OverviewPage>();
+			builder.Services.AddTransient<WaterBodyEditViewModel>();
+			builder.Services.AddTransient<WaterBodyEditPage>();
+
 			builder.Services.AddSingleton<MainWindow>();
 
 			_host = builder.Build();
