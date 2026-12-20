@@ -26,5 +26,6 @@ namespace DA.Eisbaden.Core.Abstractions
 		Task<IReadOnlyList<TemperatureEntry>> GetTemperatureEntriesByWaterBodyAsync(WaterBody waterBody, CancellationToken cancellationToken = default);
 
 		Task<WaterBody> GetWaterBodyByIDAsync(int waterBodyId, CancellationToken cancellationToken = default);
+		Task<int> SaveRepositoryAsync(CancellationToken cancellationToken=default);
 	}
 }

@@ -103,6 +103,11 @@ namespace DA.Eisbaden.Infrastructure
 
 			return (await WaterBodies.FirstOrDefaultAsync(wb => wb.Id == waterBodyId, cancellationToken))!;
 		}
+
+		public async Task<int> SaveRepositoryAsync(CancellationToken cancellationToken)
+		{
+			return await SaveChangesAsync(cancellationToken);
+		}
 		#endregion
 	}
 }
