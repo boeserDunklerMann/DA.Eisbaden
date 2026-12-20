@@ -418,7 +418,7 @@
 							<StackPanel Style="{StaticResource FieldBlockStyle}">
 								<TextBlock Text="Name" Style="{StaticResource FieldLabelStyle}"/>
 								<TextBox Style="{StaticResource FieldTextBoxStyle}"
-								         Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
+								         Text="{Binding Entry.Name, UpdateSourceTrigger=PropertyChanged}"/>
 							</StackPanel>
 
 							<Grid>
@@ -430,12 +430,12 @@
 								<StackPanel Style="{StaticResource FieldBlockStyle}">
 									<TextBlock Text="Breitengrad (° N)" Style="{StaticResource FieldLabelStyle}"/>
 									<TextBox Style="{StaticResource FieldTextBoxStyle}"
-									         Text="{Binding Latitude, StringFormat={}{0:0.######}}"/>
+									         Text="{Binding Entry.Latitude, StringFormat={}{0:0.######}}"/>
 								</StackPanel>
 								<StackPanel Grid.Column="2" Style="{StaticResource FieldBlockStyle}">
 									<TextBlock Text="Längengrad (° E)" Style="{StaticResource FieldLabelStyle}"/>
 									<TextBox Style="{StaticResource FieldTextBoxStyle}"
-									         Text="{Binding Longitude, StringFormat={}{0:0.######}}"/>
+									         Text="{Binding Entry.Longitude, StringFormat={}{0:0.######}}"/>
 								</StackPanel>
 							</Grid>
 
@@ -445,7 +445,7 @@
 									<TextBlock Text="(optional)" Foreground="{StaticResource IceBrush}" FontSize="12" Margin="6,0,0,0"/>
 								</StackPanel>
 								<TextBox Style="{StaticResource FieldTextBoxStyle}"
-								         Text="{Binding TempLookupUrl, UpdateSourceTrigger=PropertyChanged}"/>
+								         Text="{Binding Entry.TempLookupUrl, UpdateSourceTrigger=PropertyChanged}"/>
 								<StackPanel Orientation="Horizontal" Margin="2,8,0,22">
 									<TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" Foreground="{StaticResource IceBrush}" FontSize="12" VerticalAlignment="Center"/>
 									<TextBlock Text="Ist eine URL hinterlegt, wird die Temperatur automatisch abgefragt."

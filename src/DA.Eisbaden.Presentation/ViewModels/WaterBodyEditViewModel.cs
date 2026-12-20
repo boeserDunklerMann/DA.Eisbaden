@@ -3,10 +3,6 @@ using CommunityToolkit.Mvvm.Input;
 using DA.Eisbaden.Core.Abstractions;
 using DA.Eisbaden.Core.Domain;
 using DA.Eisbaden.Presentation.Abstractions;
-using Google.Protobuf.WellKnownTypes;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace DA.Eisbaden.Presentation.ViewModels
 {
@@ -45,11 +41,8 @@ namespace DA.Eisbaden.Presentation.ViewModels
 		/// <summary><c>true</c>, wenn das Laden fehlgeschlagen ist.</summary>
 		public bool HasError => ErrorMessage is not null;
 
-		public bool IsNew => Entry?.CreatedAt == null;
+		public bool IsNew => Entry?.Id == 0;
 
-		/// <summary>
-		/// Name des Gewässers
-		/// </summary>
 		#endregion
 
 		#region Relay-Commands
@@ -59,7 +52,11 @@ namespace DA.Eisbaden.Presentation.ViewModels
 			IsBusy = true;
 			try
 			{
-				Entry = await _repo.GetWaterBodyByIDAsync(WaterBodyID);
+				if (WaterBodyID == 0)
+
+					Entry = new() { Name = "" };
+				else
+					Entry = await _repo.GetWaterBodyByIDAsync(WaterBodyID);
 			}
 			catch (OperationCanceledException)
 			{
@@ -73,6 +70,42 @@ namespace DA.Eisbaden.Presentation.ViewModels
 			{
 				IsBusy = false;
 			}
+		}
+
+		[RelayCommand]
+		private async Task SaveAsync()
+		{
+			try
+			{
+				IsBusy = true;
+				await _repo.SaveRepositoryAsync();
+			}
+			catch (Exception ex)
+			{
+				ErrorMessage = $"Die Einträge konnten nicht gespeichert werden: {ex.Message}";
+			}
+			finally
+			{
+				IsBusy = false;
+			}
+		}
+
+		[RelayCommand]
+		private async Task CancelAsync()
+		{
+			await _nav.GoBackAsync();
+		}
+
+		[RelayCommand]
+		private async Task AddImageAsync()
+		{
+			throw new NotImplementedException();
+		}
+
+		[RelayCommand]
+		private async Task RemoveImageAsync()
+		{
+			throw new NotImplementedException();
 		}
 		#endregion
 	}
