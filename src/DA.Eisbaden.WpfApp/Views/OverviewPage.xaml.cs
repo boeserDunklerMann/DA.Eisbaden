@@ -13,6 +13,13 @@ namespace DA.Eisbaden.WpfApp.Views
 		{
 			InitializeComponent();
 			DataContext = viewModel;
+
+			Loaded += (_, _) =>
+			{
+				if (viewModel.LoadCommand.CanExecute(null))
+					viewModel.LoadCommand.Execute(null);
+			};
+			Unloaded += (_, _) => viewModel.LoadCommand.Cancel();
 		}
 	}
 }

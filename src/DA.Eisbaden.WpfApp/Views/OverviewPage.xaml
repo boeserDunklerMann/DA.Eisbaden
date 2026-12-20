@@ -1,16 +1,299 @@
 ﻿<Page x:Class="DA.Eisbaden.WpfApp.Views.OverviewPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-      xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
       xmlns:local="clr-namespace:DA.Eisbaden.WpfApp.Views"
+      xmlns:conv="clr-namespace:DA.Eisbaden.WpfApp.Converters"
 	  xmlns:vm="clr-namespace:DA.Eisbaden.Presentation.ViewModels;assembly=DA.Eisbaden.Presentation"
-      mc:Ignorable="d" 
-      d:DesignHeight="450" d:DesignWidth="800"
+      mc:Ignorable="d"
+      d:DesignHeight="650" d:DesignWidth="1000"
       d:DataContext="{d:DesignInstance Type=vm:OverviewViewModel, IsDesignTimeCreatable=False}"
-      Title="OverviewPage">
+      Title="Gewässer"
+      FontFamily="Segoe UI Variable Text, Segoe UI">
 	<!-- DataContext wird im Konstruktor gesetzt (ViewModel kommt per DI); d:DataContext nur für Designer/IntelliSense -->
-    <Grid>
-        
-    </Grid>
+
+	<Page.Resources>
+		<conv:ByteArrayToImageSourceConverter x:Key="ImageConverter"/>
+		<BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
+
+		<FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+		<!-- Farbpalette "Eis" -->
+		<Color x:Key="DeepWaterColor">#0B2545</Color>
+		<Color x:Key="WaterColor">#13315C</Color>
+		<Color x:Key="IceColor">#8DA9C4</Color>
+		<Color x:Key="FrostColor">#EEF4ED</Color>
+		<SolidColorBrush x:Key="DeepWaterBrush" Color="{StaticResource DeepWaterColor}"/>
+		<SolidColorBrush x:Key="IceBrush" Color="{StaticResource IceColor}"/>
+		<SolidColorBrush x:Key="AccentBrush" Color="#4CC9F0"/>
+
+		<!-- Runder, halbtransparenter Button im Kopfbereich -->
+		<Style x:Key="PillButtonStyle" TargetType="Button">
+			<Setter Property="Foreground" Value="White"/>
+			<Setter Property="Background" Value="#26FFFFFF"/>
+			<Setter Property="BorderBrush" Value="#40FFFFFF"/>
+			<Setter Property="BorderThickness" Value="1"/>
+			<Setter Property="Padding" Value="16,8"/>
+			<Setter Property="Cursor" Value="Hand"/>
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="Button">
+						<Border x:Name="Bd" CornerRadius="18" Background="{TemplateBinding Background}"
+						        BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+						        Padding="{TemplateBinding Padding}">
+							<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+						</Border>
+						<ControlTemplate.Triggers>
+							<Trigger Property="IsMouseOver" Value="True">
+								<Setter TargetName="Bd" Property="Background" Value="#40FFFFFF"/>
+							</Trigger>
+							<Trigger Property="IsPressed" Value="True">
+								<Setter TargetName="Bd" Property="Background" Value="#55FFFFFF"/>
+							</Trigger>
+							<Trigger Property="IsEnabled" Value="False">
+								<Setter Property="Opacity" Value="0.45"/>
+							</Trigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+		</Style>
+
+		<!-- Karte mit Schatten, hebt sich beim Überfahren leicht an -->
+		<Style x:Key="CardStyle" TargetType="Border">
+			<Setter Property="Background" Value="White"/>
+			<Setter Property="CornerRadius" Value="16"/>
+			<Setter Property="Width" Value="270"/>
+			<Setter Property="Margin" Value="12"/>
+			<Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+			<Setter Property="RenderTransform">
+				<Setter.Value>
+					<ScaleTransform ScaleX="1" ScaleY="1"/>
+				</Setter.Value>
+			</Setter>
+			<Setter Property="Effect">
+				<Setter.Value>
+					<DropShadowEffect Color="#0B2545" BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.25"/>
+				</Setter.Value>
+			</Setter>
+			<Style.Triggers>
+				<EventTrigger RoutedEvent="MouseEnter">
+					<BeginStoryboard>
+						<Storyboard>
+							<DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleX" To="1.03" Duration="0:0:0.18"/>
+							<DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleY" To="1.03" Duration="0:0:0.18"/>
+							<DoubleAnimation Storyboard.TargetProperty="Effect.BlurRadius" To="32" Duration="0:0:0.18"/>
+							<DoubleAnimation Storyboard.TargetProperty="Effect.ShadowDepth" To="10" Duration="0:0:0.18"/>
+						</Storyboard>
+					</BeginStoryboard>
+				</EventTrigger>
+				<EventTrigger RoutedEvent="MouseLeave">
+					<BeginStoryboard>
+						<Storyboard>
+							<DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleX" To="1" Duration="0:0:0.25"/>
+							<DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleY" To="1" Duration="0:0:0.25"/>
+							<DoubleAnimation Storyboard.TargetProperty="Effect.BlurRadius" To="18" Duration="0:0:0.25"/>
+							<DoubleAnimation Storyboard.TargetProperty="Effect.ShadowDepth" To="4" Duration="0:0:0.25"/>
+						</Storyboard>
+					</BeginStoryboard>
+				</EventTrigger>
+			</Style.Triggers>
+		</Style>
+
+		<!-- Kleines "Chip"-Label auf und unter dem Bild -->
+		<Style x:Key="ChipStyle" TargetType="Border">
+			<Setter Property="CornerRadius" Value="10"/>
+			<Setter Property="Padding" Value="8,3"/>
+			<Setter Property="Background" Value="#99000000"/>
+		</Style>
+
+		<!-- Kachel für ein Gewässer -->
+		<DataTemplate x:Key="WaterBodyCardTemplate" DataType="{x:Type vm:WaterBodyRow}">
+			<Border Style="{StaticResource CardStyle}" ToolTip="{Binding Name}">
+				<Grid>
+					<Grid.RowDefinitions>
+						<RowDefinition Height="180"/>
+						<RowDefinition Height="Auto"/>
+					</Grid.RowDefinitions>
+
+					<!-- Platzhalter: Farbverlauf mit Wellen, sichtbar wenn kein Bild vorhanden -->
+					<Border CornerRadius="16,16,0,0">
+						<Border.Background>
+							<LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+								<GradientStop Color="#4CC9F0" Offset="0"/>
+								<GradientStop Color="#13315C" Offset="1"/>
+							</LinearGradientBrush>
+						</Border.Background>
+						<StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Opacity="0.55">
+							<Path Stroke="White" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+							      Data="M0,0 C10,-8 20,-8 30,0 S50,8 60,0 S80,-8 90,0 M0,16 C10,8 20,8 30,16 S50,24 60,16 S80,8 90,16 M0,32 C10,24 20,24 30,32 S50,40 60,32 S80,24 90,32"/>
+							<TextBlock Text="Noch kein Bild" Foreground="White" FontSize="12" Margin="0,14,0,0" HorizontalAlignment="Center"/>
+						</StackPanel>
+					</Border>
+
+					<!-- Titelbild: ImageBrush, damit die runden Ecken der Karte erhalten bleiben -->
+					<Border CornerRadius="16,16,0,0"
+					        Visibility="{Binding HasImage, Converter={StaticResource BoolToVisibility}}">
+						<Border.Background>
+							<ImageBrush Stretch="UniformToFill"
+							            ImageSource="{Binding CoverImage, Converter={StaticResource ImageConverter}, ConverterParameter=540}"/>
+						</Border.Background>
+					</Border>
+
+					<!-- Verlauf nach unten, damit der Name auf jedem Bild lesbar bleibt -->
+					<Border CornerRadius="16,16,0,0">
+						<Border.Background>
+							<LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+								<GradientStop Color="#00000000" Offset="0.45"/>
+								<GradientStop Color="#C0000000" Offset="1"/>
+							</LinearGradientBrush>
+						</Border.Background>
+					</Border>
+
+					<!-- Bildanzahl oben rechts -->
+					<Border Style="{StaticResource ChipStyle}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10"
+					        Visibility="{Binding HasImage, Converter={StaticResource BoolToVisibility}}">
+						<StackPanel Orientation="Horizontal">
+							<TextBlock Text="&#xE722;" FontFamily="{StaticResource IconFont}" Foreground="White" FontSize="12" VerticalAlignment="Center"/>
+							<TextBlock Text="{Binding ImageCount}" Foreground="White" FontSize="12" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center"/>
+						</StackPanel>
+					</Border>
+
+					<!-- Name -->
+					<TextBlock Text="{Binding Name}" Foreground="White" FontSize="20" FontWeight="SemiBold"
+					           TextTrimming="CharacterEllipsis" VerticalAlignment="Bottom" Margin="16,0,16,12">
+						<TextBlock.Effect>
+							<DropShadowEffect BlurRadius="6" ShadowDepth="0" Opacity="0.6"/>
+						</TextBlock.Effect>
+					</TextBlock>
+
+					<!-- Fußzeile: Koordinaten und Hinweis auf automatische Temperaturabfrage -->
+					<Grid Grid.Row="1" Margin="16,12,16,14">
+						<Grid.ColumnDefinitions>
+							<ColumnDefinition Width="*"/>
+							<ColumnDefinition Width="Auto"/>
+						</Grid.ColumnDefinitions>
+						<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+							<TextBlock Text="&#xE707;" FontFamily="{StaticResource IconFont}" Foreground="{StaticResource IceBrush}" FontSize="13" VerticalAlignment="Center"/>
+							<TextBlock Foreground="#5C6B7A" FontSize="12" Margin="6,0,0,0" VerticalAlignment="Center">
+								<TextBlock.Text>
+									<MultiBinding StringFormat="{}{0:0.0000}° N · {1:0.0000}° E">
+										<Binding Path="Latitude"/>
+										<Binding Path="Longitude"/>
+									</MultiBinding>
+								</TextBlock.Text>
+							</TextBlock>
+						</StackPanel>
+						<Border Grid.Column="1" CornerRadius="10" Padding="8,3" Background="#E3F6FD"
+						        ToolTip="Die Wassertemperatur wird automatisch abgefragt">
+							<Border.Style>
+								<Style TargetType="Border">
+									<Style.Triggers>
+										<DataTrigger Binding="{Binding LookupUrl}" Value="{x:Null}">
+											<Setter Property="Visibility" Value="Collapsed"/>
+										</DataTrigger>
+									</Style.Triggers>
+								</Style>
+							</Border.Style>
+							<StackPanel Orientation="Horizontal">
+								<TextBlock Text="&#xE9CA;" FontFamily="{StaticResource IconFont}" Foreground="#0077B6" FontSize="11" VerticalAlignment="Center"/>
+								<TextBlock Text="Auto" Foreground="#0077B6" FontSize="11" FontWeight="SemiBold" Margin="4,0,0,0" VerticalAlignment="Center"/>
+							</StackPanel>
+						</Border>
+					</Grid>
+				</Grid>
+			</Border>
+		</DataTemplate>
+	</Page.Resources>
+
+	<Grid>
+		<!-- Hintergrund: tiefes Wasser oben, Frost unten -->
+		<Grid.Background>
+			<LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+				<GradientStop Color="{StaticResource DeepWaterColor}" Offset="0"/>
+				<GradientStop Color="{StaticResource WaterColor}" Offset="0.32"/>
+				<GradientStop Color="#DCE8F2" Offset="0.32"/>
+				<GradientStop Color="{StaticResource FrostColor}" Offset="1"/>
+			</LinearGradientBrush>
+		</Grid.Background>
+		<Grid.RowDefinitions>
+			<RowDefinition Height="Auto"/>
+			<RowDefinition Height="Auto"/>
+			<RowDefinition Height="*"/>
+		</Grid.RowDefinitions>
+
+		<!-- Kopfbereich -->
+		<Grid Margin="36,28,36,12">
+			<Grid.ColumnDefinitions>
+				<ColumnDefinition Width="*"/>
+				<ColumnDefinition Width="Auto"/>
+			</Grid.ColumnDefinitions>
+			<StackPanel>
+				<TextBlock Text="EISBADEN" Foreground="{StaticResource AccentBrush}" FontSize="12" FontWeight="Bold"/>
+				<TextBlock Text="Unsere Gewässer" Foreground="White" FontSize="32" FontWeight="SemiBold"
+				           FontFamily="Segoe UI Variable Display, Segoe UI"/>
+				<TextBlock Foreground="{StaticResource IceBrush}" FontSize="13" Margin="0,2,0,0"
+				           Text="{Binding Entries.Count, StringFormat={}{0} Seen und Flüsse}"/>
+			</StackPanel>
+			<Button Grid.Column="1" Style="{StaticResource PillButtonStyle}" VerticalAlignment="Center"
+			        Command="{Binding LoadCommand}" ToolTip="Neu laden">
+				<StackPanel Orientation="Horizontal">
+					<TextBlock Text="&#xE72C;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+					<TextBlock Text="Aktualisieren" Margin="8,0,0,0" VerticalAlignment="Center"/>
+				</StackPanel>
+			</Button>
+		</Grid>
+
+		<!-- Fehlermeldung -->
+		<Border Grid.Row="1" Margin="36,0,36,8" CornerRadius="12" Padding="16,12" Background="#FDE7E9"
+		        BorderBrush="#F4B6BD" BorderThickness="1"
+		        Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}">
+			<Grid>
+				<Grid.ColumnDefinitions>
+					<ColumnDefinition Width="Auto"/>
+					<ColumnDefinition Width="*"/>
+				</Grid.ColumnDefinitions>
+				<TextBlock Text="&#xE783;" FontFamily="{StaticResource IconFont}" Foreground="#C42B1C" FontSize="16" VerticalAlignment="Center"/>
+				<TextBlock Grid.Column="1" Text="{Binding ErrorMessage}" Foreground="#8A1C12" TextWrapping="Wrap"
+				           Margin="12,0,0,0" VerticalAlignment="Center"/>
+			</Grid>
+		</Border>
+
+		<!-- Kacheln -->
+		<ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="24,0,24,24">
+			<ItemsControl ItemsSource="{Binding Entries}" ItemTemplate="{StaticResource WaterBodyCardTemplate}">
+				<ItemsControl.ItemsPanel>
+					<ItemsPanelTemplate>
+						<WrapPanel Orientation="Horizontal"/>
+					</ItemsPanelTemplate>
+				</ItemsControl.ItemsPanel>
+			</ItemsControl>
+		</ScrollViewer>
+
+		<!-- Leerer Zustand -->
+		<StackPanel Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center"
+		            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
+			<Path Stroke="{StaticResource IceBrush}" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center"
+			      Data="M0,0 C10,-8 20,-8 30,0 S50,8 60,0 S80,-8 90,0 M0,18 C10,10 20,10 30,18 S50,26 60,18 S80,10 90,18"/>
+			<TextBlock Text="Noch keine Gewässer" Foreground="{StaticResource DeepWaterBrush}" FontSize="20" FontWeight="SemiBold"
+			           HorizontalAlignment="Center" Margin="0,18,0,4"/>
+			<TextBlock Text="Sobald Gewässer angelegt sind, erscheinen sie hier." Foreground="#5C6B7A" HorizontalAlignment="Center"/>
+		</StackPanel>
+
+		<!-- Ladeanzeige -->
+		<Border Grid.Row="2" Background="#66EEF4ED"
+		        Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
+			<Border HorizontalAlignment="Center" VerticalAlignment="Center" Background="White" CornerRadius="16" Padding="28,22">
+				<Border.Effect>
+					<DropShadowEffect Color="#0B2545" BlurRadius="24" ShadowDepth="4" Direction="270" Opacity="0.25"/>
+				</Border.Effect>
+				<StackPanel>
+					<ProgressBar IsIndeterminate="True" Width="180" Height="4" Foreground="{StaticResource AccentBrush}"
+					             Background="#E3F6FD" BorderThickness="0"/>
+					<TextBlock Text="Gewässer werden geladen …" Foreground="{StaticResource DeepWaterBrush}" Margin="0,12,0,0" HorizontalAlignment="Center"/>
+				</StackPanel>
+			</Border>
+		</Border>
+	</Grid>
 </Page>

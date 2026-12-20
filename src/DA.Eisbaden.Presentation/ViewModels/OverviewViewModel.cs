@@ -47,6 +47,7 @@ namespace DA.Eisbaden.Presentation.ViewModels
 		/// Lädt alle Gewässer und ersetzt
 		/// </summary>
 		/// <returns></returns>
+		[RelayCommand]
 		private async Task LoadAsync(CancellationToken cancellationToken)
 		{
 			IsBusy = true;
