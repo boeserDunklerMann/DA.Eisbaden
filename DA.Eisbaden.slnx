@@ -4,5 +4,6 @@
   <Project Path="src/DA.Eisbaden.Presentation/DA.Eisbaden.Presentation.csproj" Id="89209ae4-95a4-4f12-aa30-135770527fb5" />
   <Project Path="src/DA.Eisbaden.TempCollector/DA.Eisbaden.TempCollector.csproj" />
   <Project Path="src/DA.Eisbaden.WebAPI/DA.Eisbaden.WebAPI.csproj" Id="ba245c23-0f5a-403f-bac3-93bcff4687ef" />
+  <Project Path="src/DA.Eisbaden.WpfApp/DA.Eisbaden.WpfApp.csproj" Id="42d893e1-1e46-49d0-9aa5-00ff782fb900" />
   <Project Path="tests/DA.Eisbaden.Cons.Test/DA.Eisbaden.Cons.Test.csproj" Id="731a2096-c3ff-45f1-9dac-39041087361e" />
 </Solution>
