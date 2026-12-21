@@ -10,10 +10,13 @@ namespace DA.Eisbaden.Presentation.ViewModels
 	/// <ChangeLog>
 	/// <Create Datum="20.12.2026" Entwickler="DA" />
 	/// </ChangeLog>
-	public partial class WaterBodyEditViewModel(IEisbadenRepository repository, INavigationService navigation) : ObservableObject
+	public partial class WaterBodyEditViewModel(IEisbadenRepository repository,
+		INavigationService navigation,
+		IFileDialogService fileDlg) : ObservableObject
 	{
 		private readonly IEisbadenRepository _repo = repository ?? throw new ArgumentNullException(nameof(repository));
 		private readonly INavigationService _nav = navigation ?? throw new ArgumentNullException(nameof(navigation));
+		private readonly IFileDialogService _fileDlg = fileDlg ?? throw new ArgumentNullException(nameof(fileDlg));
 
 		#region bound Props
 		[ObservableProperty]
@@ -46,7 +49,7 @@ namespace DA.Eisbaden.Presentation.ViewModels
 		public bool HasError => ErrorMessage is not null;
 
 		public bool IsNew => Entry?.Id == 0;
-		public ICollection<WaterBodyImage>? Images => Entry?.Images ?? [];
+		public ObservableCollection<WaterBodyImage> Images { get; set; } = [];
 
 		public IEnumerable<TemperatureEntry>? TemperatureEntries => Entry?.TemperatureEntries;
 
@@ -63,7 +66,10 @@ namespace DA.Eisbaden.Presentation.ViewModels
 
 					Entry = new() { Name = "" };
 				else
+				{
 					Entry = await _repo.GetWaterBodyByIDAsync(WaterBodyID);
+					Entry.Images.ToList().ForEach(Images.Add);
+				}
 			}
 			catch (OperationCanceledException)
 			{
@@ -113,11 +119,19 @@ namespace DA.Eisbaden.Presentation.ViewModels
 		[RelayCommand]
 		private async Task AddImageAsync()
 		{
-			throw new NotImplementedException();
+			string? imageFilename = _fileDlg.OpenFile("Bilder|*.jp*g;*.png");
+			if (imageFilename !=null && Entry != null)
+			{
+				var buffer = File.ReadAllBytes(imageFilename);
+				WaterBodyImage wbi = new() { Image = buffer };
+				Entry.Images.Add(wbi);
+				Images.Add(wbi);
+				await _repo.SaveRepositoryAsync();
+			}
 		}
 
 		[RelayCommand]
-		private async Task RemoveImageAsync()
+		private async Task RemoveImageAsync(WaterBodyImage image)
 		{
 			throw new NotImplementedException();
 		}

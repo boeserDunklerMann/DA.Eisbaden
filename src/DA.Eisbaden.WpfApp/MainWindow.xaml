@@ -5,6 +5,6 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:DA.Eisbaden.WpfApp"
         mc:Ignorable="d"
-        Title="MainWindow" Height="800" Width="1000">
+        Title="Eisbaden in Leipzig - AdminPanel" Height="800" Width="1000">
     <Frame x:Name="MainFrame" NavigationUIVisibility="Hidden"/>
 </Window>

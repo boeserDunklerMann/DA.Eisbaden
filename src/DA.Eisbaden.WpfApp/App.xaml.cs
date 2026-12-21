@@ -57,6 +57,7 @@ namespace DA.Eisbaden.WpfApp
 			builder.Services.AddTransient<WaterBodyEditPage>();
 
 			builder.Services.AddSingleton<MainWindow>();
+			builder.Services.AddSingleton<IFileDialogService, WpfFileDialogService>();
 
 			_host = builder.Build();
 			await _host.StartAsync();
