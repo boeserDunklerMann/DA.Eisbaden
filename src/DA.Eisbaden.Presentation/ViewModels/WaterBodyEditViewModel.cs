@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using DA.Eisbaden.Core.Abstractions;
 using DA.Eisbaden.Core.Domain;
 using DA.Eisbaden.Presentation.Abstractions;
+using System.Collections.ObjectModel;
 
 namespace DA.Eisbaden.Presentation.ViewModels
 {
@@ -28,6 +29,8 @@ namespace DA.Eisbaden.Presentation.ViewModels
 		[ObservableProperty]
 		[NotifyPropertyChangedFor(nameof(IsEmpty))]
 		[NotifyPropertyChangedFor(nameof(IsNew))]
+		[NotifyPropertyChangedFor(nameof(Images))]
+		[NotifyPropertyChangedFor(nameof(TemperatureEntries))]
 		public partial WaterBody? Entry { get; private set; }
 		/// <summary>
 		/// Die ID unsres darzustellenden Gewässers
@@ -43,6 +46,9 @@ namespace DA.Eisbaden.Presentation.ViewModels
 		public bool HasError => ErrorMessage is not null;
 
 		public bool IsNew => Entry?.Id == 0;
+		public ICollection<WaterBodyImage>? Images => Entry?.Images ?? [];
+
+		public IEnumerable<TemperatureEntry>? TemperatureEntries => Entry?.TemperatureEntries;
 
 		#endregion
 
@@ -61,7 +67,7 @@ namespace DA.Eisbaden.Presentation.ViewModels
 			}
 			catch (OperationCanceledException)
 			{
-				//Seite wurde verlassen -> ignoriereen, da kein Fehler
+				//Seite wurde verlassen -> ignorieren, da kein Fehler
 			}
 			catch (Exception ex)
 			{

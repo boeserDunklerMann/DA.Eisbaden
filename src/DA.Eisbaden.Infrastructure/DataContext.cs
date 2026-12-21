@@ -101,7 +101,10 @@ namespace DA.Eisbaden.Infrastructure
 			if (!await WaterBodies.AnyAsync(wb => wb.Id == waterBodyId).ConfigureAwait(false))
 				throw new ArgumentException($"WaterBody with ID {waterBodyId} not found");
 
-			return (await WaterBodies.FirstOrDefaultAsync(wb => wb.Id == waterBodyId, cancellationToken))!;
+			return (await WaterBodies
+				.Include(wb => wb.Images)
+				.Include(wb => wb.TemperatureEntries)
+					.FirstOrDefaultAsync(wb => wb.Id == waterBodyId, cancellationToken))!;
 		}
 
 		public async Task<int> SaveRepositoryAsync(CancellationToken cancellationToken)
