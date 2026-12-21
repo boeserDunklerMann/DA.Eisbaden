@@ -109,10 +109,15 @@ namespace DA.Eisbaden.Infrastructure
 			return await SaveChangesAsync(cancellationToken);
 		}
 
-		public async Task<int> SaveNewWaterBody(WaterBody waterBody, CancellationToken cancellationToken = default)
+		public async Task<int> SaveNewWaterBodyAsync(WaterBody waterBody, CancellationToken cancellationToken = default)
 		{
 			WaterBodies.Add(waterBody);
-			return await SaveChangesAsync();
+			return await SaveChangesAsync(cancellationToken);
+		}
+		public async Task<int> DeleteWaterBodyAsync(WaterBody waterBody, CancellationToken cancellationToken = default)
+		{
+			WaterBodies.Remove(waterBody);
+			return await SaveChangesAsync(cancellationToken);
 		}
 		#endregion
 	}

@@ -81,7 +81,7 @@ namespace DA.Eisbaden.Presentation.ViewModels
 				IsBusy = true;
 				if (IsNew && Entry != null)
 				{
-					await _repo.SaveNewWaterBody(Entry);
+					await _repo.SaveNewWaterBodyAsync(Entry);
 					// DONE: fire changed-event, because we got a new ID for the Entry, so IsNew has changed
 					OnPropertyChanged(nameof(IsNew));
 				}
@@ -114,6 +114,15 @@ namespace DA.Eisbaden.Presentation.ViewModels
 		private async Task RemoveImageAsync()
 		{
 			throw new NotImplementedException();
+		}
+
+		[RelayCommand]
+		private async Task DeleteAsync()
+		{
+			if (Entry == null || IsNew) // das kann ich nicht löschen!
+				throw new ApplicationException("kann keinen nicht-vorhandenen Eintrag löschen.");
+			await _repo.DeleteWaterBodyAsync(Entry!);
+			await _nav.GoBackAsync();
 		}
 		#endregion
 	}

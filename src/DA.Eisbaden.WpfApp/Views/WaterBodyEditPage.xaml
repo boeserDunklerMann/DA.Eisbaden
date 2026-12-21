@@ -72,7 +72,14 @@
 				</Setter.Value>
 			</Setter>
 		</Style>
-
+		
+		<!-- gefählicher Button (Löschen)-->
+		<Style x:Key="DangerousPillButtonStyle" TargetType="Button" BasedOn="{StaticResource PillButtonStyle}">
+			<Setter Property="Background" Value="Red"/>
+			<Setter Property="BorderBrush" Value="DarkRed"/>
+			<Setter Property="Foreground" Value="{StaticResource DeepWaterBrush}" />
+			<Setter Property="FontWeight" Value="Bold"/>
+		</Style>
 		<!-- Hauptaktion (Speichern) -->
 		<Style x:Key="AccentPillButtonStyle" TargetType="Button" BasedOn="{StaticResource PillButtonStyle}">
 			<Setter Property="Background" Value="{StaticResource AccentBrush}"/>
@@ -378,6 +385,12 @@
 					<StackPanel Orientation="Horizontal">
 						<TextBlock Text="&#xE74E;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
 						<TextBlock Text="Speichern" Margin="8,0,0,0" VerticalAlignment="Center"/>
+					</StackPanel>
+				</Button>
+				<Button Style="{StaticResource DangerousPillButtonStyle}" Margin="10,0,0,0" Command="{Binding DeleteCommand}">
+					<StackPanel Orientation="Horizontal">
+						<TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/>
+						<TextBlock Text="Löschen" Margin="8" VerticalAlignment="Center"/>
 					</StackPanel>
 				</Button>
 			</StackPanel>

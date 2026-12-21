@@ -30,6 +30,10 @@ namespace DA.Eisbaden.Core.Abstractions
 		/// <summary>
 		/// Speichert eines neues Gewässer
 		/// </summary>
-		Task<int> SaveNewWaterBody(WaterBody waterBody, CancellationToken cancellationToken = default);
+		Task<int> SaveNewWaterBodyAsync(WaterBody waterBody, CancellationToken cancellationToken = default);
+		/// <summary>
+		/// Löscht ein Gewässer, incl. der dazugehörigen Temperaturmesswerte
+		/// </summary>
+		Task<int> DeleteWaterBodyAsync(WaterBody waterBody, CancellationToken cancellationToken = default);
 	}
 }
