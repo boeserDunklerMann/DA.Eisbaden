@@ -7,7 +7,6 @@ namespace DA.Eisbaden.Infrastructure
 {
 	/// <ChangeLog>
 	/// <Create Datum="18.12.2026" Entwickler="DA" />
-	/// <Change Datum="19.12.2026" Entwickler="Claude">add constructor taking a connection string</Change>
 	/// </ChangeLog>
 	public class DataContext(DbContextOptions<DataContext> options) : DbContext(options), IEisbadenRepository
 	{
@@ -120,6 +119,12 @@ namespace DA.Eisbaden.Infrastructure
 		public async Task<int> DeleteWaterBodyAsync(WaterBody waterBody, CancellationToken cancellationToken = default)
 		{
 			WaterBodies.Remove(waterBody);
+			return await SaveChangesAsync(cancellationToken);
+		}
+
+		public async Task<int> DeleteWaterBodyImageAsync(WaterBodyImage image, CancellationToken cancellationToken=default)
+		{
+			Set<WaterBodyImage>().Remove(image);
 			return await SaveChangesAsync(cancellationToken);
 		}
 		#endregion

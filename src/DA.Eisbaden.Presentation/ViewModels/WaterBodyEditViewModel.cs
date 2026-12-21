@@ -133,7 +133,8 @@ namespace DA.Eisbaden.Presentation.ViewModels
 		[RelayCommand]
 		private async Task RemoveImageAsync(WaterBodyImage image)
 		{
-			throw new NotImplementedException();
+			await _repo.DeleteWaterBodyImageAsync(image);
+			Images.Remove(image);
 		}
 
 		[RelayCommand]

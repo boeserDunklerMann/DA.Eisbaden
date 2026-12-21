@@ -35,5 +35,9 @@ namespace DA.Eisbaden.Core.Abstractions
 		/// Löscht ein Gewässer, incl. der dazugehörigen Temperaturmesswerte
 		/// </summary>
 		Task<int> DeleteWaterBodyAsync(WaterBody waterBody, CancellationToken cancellationToken = default);
+		/// <summary>
+		/// Entfernt ein Bild zu einem Gewässer
+		/// </summary>
+		Task<int> DeleteWaterBodyImageAsync(WaterBodyImage image, CancellationToken cancellationToken = default);
 	}
 }
