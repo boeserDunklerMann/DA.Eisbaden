@@ -78,6 +78,12 @@ namespace DA.Eisbaden.Presentation.ViewModels
 		{
 			_nav.GoToWaterBodyAsync(waterBodyID);
 		}
+
+		[RelayCommand]
+		private void NewWaterBody()
+		{
+			_nav.GoToNewWaterBodyAsync();
+		}
 		#endregion
 	}
 }

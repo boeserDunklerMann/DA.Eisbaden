@@ -13,7 +13,7 @@ namespace DA.Eisbaden.Presentation.Abstractions
 	/// </summary>
 	public interface INavigationService
 	{
-		/// <summary>Öffnet die Erfassungsseite.</summary>
+		/// <summary>Öffnet die Temperatur-Erfassungsseite.</summary>
 		/// <param name="date">
 		/// Tag, dessen Eintrag bearbeitet werden soll; <c>null</c>, um einen neuen Eintrag anzulegen.
 		/// </param>
@@ -21,6 +21,14 @@ namespace DA.Eisbaden.Presentation.Abstractions
 
 		/// <summary>Kehrt zur vorherigen Seite zurück, z. B. nach dem Speichern auf der Erfassungsseite.</summary>
 		Task GoBackAsync();
+		/// <summary>
+		/// Öffnet die Page zum Bearbeiten von Gewässern
+		/// </summary>
 		Task GoToWaterBodyAsync(int Id);
+
+		/// <summary>
+		/// Öffnet die Page zum Neuanlegen von Gewässern
+		/// </summary>
+		Task GoToNewWaterBodyAsync();
 	}
 }

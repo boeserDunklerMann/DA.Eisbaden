@@ -28,27 +28,30 @@ namespace DA.Eisbaden.WpfApp.Services
 			frame.Navigate(services.GetRequiredService<TPage>());
 		}
 
-		public Task GoToEntryAsync(DateOnly? date)
+		public async Task GoToEntryAsync(DateOnly? date)
 		{
-			// TODO: Erfassungsseite (EntryPage + EntryViewModel) gibt es noch nicht
-			throw new NotImplementedException("Die Erfassungsseite ist noch nicht umgesetzt.");
+			// TODO: Temperatur-Erfassungsseite (EntryPage + EntryViewModel) gibt es noch nicht
+			throw new NotImplementedException("Die Erfassungsseite für Temperaturen ist noch nicht implementiert.");
 		}
 
-		public Task GoBackAsync()
+		public async Task GoBackAsync()
 		{
 			if (_frame?.CanGoBack == true)
 				_frame.GoBack();
-			return Task.CompletedTask;
 		}
 
-		public Task GoToWaterBodyAsync(int Id)
+		public async Task GoToWaterBodyAsync(int Id)
 		{
 			WaterBodyEditPage page = services.GetRequiredService<WaterBodyEditPage>();
 			WaterBodyEditViewModel? viewModel = page.DataContext as WaterBodyEditViewModel ?? throw new NullReferenceException(nameof(viewModel));
 			viewModel.WaterBodyID = Id;
 			Frame frame = _frame ?? throw new InvalidOperationException($"{nameof(WpfNavigationService)} wurde nicht initialisiert.");
 			frame.Navigate(page);
-			return Task.CompletedTask;
+		}
+
+		public async Task GoToNewWaterBodyAsync()
+		{
+			await GoToWaterBodyAsync(0);	// 0 == neuer Eintrag
 		}
 	}
 }
