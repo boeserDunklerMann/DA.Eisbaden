@@ -27,6 +27,7 @@ namespace DA.Eisbaden.Presentation.ViewModels
 
 		[ObservableProperty]
 		[NotifyPropertyChangedFor(nameof(IsEmpty))]
+		[NotifyPropertyChangedFor(nameof(IsNew))]
 		public partial WaterBody? Entry { get; private set; }
 		/// <summary>
 		/// Die ID unsres darzustellenden Gewässers
@@ -78,7 +79,14 @@ namespace DA.Eisbaden.Presentation.ViewModels
 			try
 			{
 				IsBusy = true;
-				await _repo.SaveRepositoryAsync();
+				if (IsNew && Entry != null)
+				{
+					await _repo.SaveNewWaterBody(Entry);
+					// DONE: fire changed-event, because we got a new ID for the Entry, so IsNew has changed
+					OnPropertyChanged(nameof(IsNew));
+				}
+				else
+					await _repo.SaveRepositoryAsync();
 			}
 			catch (Exception ex)
 			{
